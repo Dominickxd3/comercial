@@ -37,7 +37,7 @@ export function BandejaPage() {
       </div>
       <div className="modulo__barra">
         <Buscar valor={filtros.buscar} texto="Buscar cliente, RUC o vendedor" alBuscar={(buscar) => cambiar({ buscar, pagina: 1 })} />
-        {carteras.length > 1 && <Elegir value={filtros.cartera} aria-label="Cartera" filter filterPlaceholder="Buscar cartera" panelClassName="lista-carteras" onChange={({ value }) => cambiar({ cartera: value as string, pagina: 1 })}
+        {carteras.length > 1 && <Elegir value={filtros.cartera} nombre="Cartera" onChange={(value) => cambiar({ cartera: value, pagina: 1 })}
           options={[{ value: '', label: 'Todas las carteras' }, ...carteras.filter(({ nombre }) => nombre).map(({ codigo, nombre }) => ({ value: codigo, label: nombre }))]} />}
       </div>
       {error && !datos && <ErrorCarga texto={error} reintentar={recargar} />}

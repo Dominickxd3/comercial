@@ -5,6 +5,7 @@ import { Dialog } from 'primereact/dialog';
 import { Image } from 'primereact/image';
 import { InputTextarea } from 'primereact/inputtextarea';
 
+import { AbrirEnMaps } from '../../../compartido/mapas/AbrirEnMaps';
 import { api } from '../../../compartido/api/api';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
@@ -63,7 +64,7 @@ export function RevisionPunto({ ruta, punto, fotos, alCambiar, revisor, mapa, mo
           <MapaPunto punto={{ latitude, longitude }} centro={null} etiqueta={punto.nombre === 'Local' ? undefined : punto.nombre} />
       ) : <p className="revision__vacio"><i className="pi pi-map-marker" aria-hidden="true" /> El vendedor todavía no marcó la ubicación</p>)}
       <p className="revision__enlaces">
-        {latitude !== null && <a className="revision__enlace" href={`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`} target="_blank" rel="noreferrer">Abrir en Google Maps</a>}
+        {latitude !== null && <AbrirEnMaps latitude={latitude} longitude={longitude!} />}
         {mover && <Link className="revision__enlace" to={`?editar=ubicacion&punto=${punto.id}`}>Mover la ubicación</Link>}
       </p>
 

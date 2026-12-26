@@ -159,7 +159,9 @@ La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotograf�
 - Departamento, provincia y distrito salen del listado del Perú (25, 196 y 1893) que va dentro del sistema, no del ERP. Se completan con Google y se corrigen escribiendo en el mismo campo. La API rechaza un lugar que no exista.
 - El buscador da las sugerencias de Google Maps solo al presionar «Buscar» o Enter, nunca al escribir. Las observaciones del punto requieren el script 011.
 - En el punto y en el contacto todos los datos son obligatorios, salvo el horario y las observaciones. La pantalla marca en rojo lo que falta y la API también lo rechaza.
-- El azul del logo (`$marca`) es el color de los botones principales y de lo elegido.
+- Estilo minimalista: texto `#202020`, bordes `#E4E4E4`, elegido `#F1F1F1`, botones transparentes, esquinas de 4 px, sin sombras ni degradados. El color solo indica un estado. Todo sale de `web/src/estilos/_tokens.scss`.
+- Todas las listas usan `CampoLista`: se escribe en el mismo campo, sin otro buscador, y abren hacia abajo.
+- Cada apartado de un cliente está Registrado, Sin registrar u Observado.
 
 ### Controles de infraestructura pendientes de verificación/implementación
 

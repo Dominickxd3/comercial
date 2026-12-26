@@ -1,8 +1,8 @@
 import { Campo } from '../../../compartido/formulario/Campo';
+import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import type { Faltantes } from '../../../compartido/formulario/faltantes';
 import type { Lugar } from '../utilidades/lugar-google';
 import { cambiarLugar, opcionesDe } from '../utilidades/lugares-peru';
-import { CampoLista } from './CampoLista';
 
 const CAMPOS = [['departamento', 'Departamento', ''], ['provincia', 'Provincia', 'Elige antes el departamento'], ['distrito', 'Distrito', 'Elige antes la provincia']] as const;
 

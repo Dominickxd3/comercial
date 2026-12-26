@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from 'primereact/button';
-import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
 import { mensajeDe } from '../../../compartido/api/api';
 import { Campo } from '../../../compartido/formulario/Campo';
+import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { irAlPrimero } from '../../../compartido/formulario/faltantes';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
@@ -61,7 +61,7 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       )}
       <Campo id="c-nombre" nombre="Nombre completo" falta={faltan.nombre}><InputText id="c-nombre" value={datos.nombre} onChange={cambiar('nombre')} maxLength={150} required autoComplete="off" /></Campo>
       <Campo id="c-cargo" nombre="Cargo o función" falta={faltan.cargo}>
-        <Dropdown inputId="c-cargo" value={datos.cargo || null} options={cargos} placeholder="Seleccionar" showClear={datos.cargo !== ''} onChange={({ value }) => setDatos((antes) => ({ ...antes, cargo: (value as string | undefined) ?? '' }))} /></Campo>
+        <CampoLista id="c-cargo" value={datos.cargo || null} opciones={cargos.map((cargo) => ({ value: cargo, label: cargo }))} guia="Elegir" onChange={(cargo) => setDatos((antes) => ({ ...antes, cargo }))} /></Campo>
       <Campo id="c-telefono" nombre="Teléfono" falta={faltan.telefono}><InputText id="c-telefono" type="tel" inputMode="tel" value={datos.telefono} onChange={cambiar('telefono')} maxLength={20} autoComplete="off" /></Campo>
       <Campo id="c-whatsapp" nombre="WhatsApp" falta={faltan.whatsapp}>
         <InputText id="c-whatsapp" type="tel" inputMode="tel" value={datos.whatsapp} onChange={cambiar('whatsapp')} maxLength={20} autoComplete="off" />
@@ -70,8 +70,8 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       <Campo id="c-correo" nombre="Correo" falta={faltan.correo}><InputText id="c-correo" type="email" inputMode="email" value={datos.correo} onChange={cambiar('correo')} maxLength={150} autoComplete="off" /></Campo>
       {puntos.length > 1 && (
         <div className="campo"><label htmlFor="c-punto">¿Dónde atiende?</label>
-          <Dropdown inputId="c-punto" value={datos.puntoId} onChange={({ value }) => setDatos((antes) => ({ ...antes, puntoId: value as number }))}
-            options={[{ label: 'En todos los puntos', value: 0 }, ...puntos.map(({ id, nombre }) => ({ label: nombre, value: id }))]} /></div>
+          <CampoLista id="c-punto" value={String(datos.puntoId)} onChange={(value) => setDatos((antes) => ({ ...antes, puntoId: Number(value) }))}
+            opciones={[{ label: 'En todos los puntos', value: '0' }, ...puntos.map(({ id, nombre }) => ({ label: nombre, value: String(id) }))]} /></div>
       )}
       <footer className="panel__pie">
         {(error ?? Object.keys(faltan).length > 0) && <Message severity="error" text={error ?? 'Completa los datos marcados en rojo.'} />}

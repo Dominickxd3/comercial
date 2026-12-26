@@ -14,7 +14,7 @@ export function FiltrosClientes({ filtros, cambiar, carteras, vendedores, reviso
   const supervisores = useDatos<{ supervisores: { codigo: string; nombre: string }[] }>(revisor ? '/supervisores' : null).datos?.supervisores ?? [];
   const campo = (clave: 'filtro' | 'vendedor' | 'supervisor' | 'cartera' | 'tipo', nombre: string, options: { value: string; label: string }[]) => (
     <div className="campo"><label htmlFor={`f-${clave}`}>{nombre}</label>
-      <Elegir inputId={`f-${clave}`} value={filtros[clave]} options={options} filter={options.length > 14} filterPlaceholder="Buscar" panelClassName="lista-carteras" onChange={({ value }) => cambiar({ [clave]: value as string })} /></div>
+      <Elegir id={`f-${clave}`} value={filtros[clave]} options={options} onChange={(value) => cambiar({ [clave]: value })} /></div>
   );
   return (
     <VentanaFlotante titulo="Filtros" alCerrar={alCerrar}>

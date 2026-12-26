@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { describir, dispositivo, lejos, sinUbicacion } from './eventos';
+import { describir, dispositivo, lejos, sinUbicacion, exactitud } from './eventos';
 
 test('el dispositivo se lee en dos palabras', () => {
   assert.equal(dispositivo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'), 'Android · Chrome');
@@ -19,4 +19,10 @@ test('sin ubicación dice el motivo, y la distancia descuenta el margen', () => 
   assert.equal(sinUbicacion({ latitude: -12, gps: 'OBTENIDA', evento: 'CREAR', sobre: 'PUNTO' }), null);
   assert.equal(lejos({ distanciaM: 400, precisionM: 200 }), false);
   assert.equal(lejos({ distanciaM: 400, precisionM: 20 }), true);
+});
+
+test('la exactitud del GPS se dice en palabras', () => {
+  assert.equal(exactitud(113), 'Aproximada: la persona pudo estar hasta a 113 metros del punto marcado');
+  assert.match(exactitud(8), /^Exacta: .* 8 metros/);
+  assert.match(exactitud(4_200), /^Poco exacta: .* 4[.,]2 km/);
 });

@@ -4,10 +4,10 @@
   display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 28px; font-size: 0.875rem; animation: conexion 180ms ease;
 
   p { flex: 1; margin: 0; }
-  button { min-height: 36px; padding: 0 14px; border: 1px solid currentcolor; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  &--sinred { background: $pendiente-fondo; color: $pendiente; }
+  button { min-height: 36px; padding: 0 14px; border: 1px solid currentcolor; border-radius: $radius; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  &--sinred { background: $soft; color: $pendiente; }
   &--subiendo { background: $soft; color: $ink; }
-  &--error { background: $error-fondo; color: $error; }
+  &--error { background: $soft; color: $error; }
   @media (max-width: 767px) { flex-wrap: wrap; gap: 8px 12px; padding-inline: 16px; p { flex: 1 1 calc(100% - 40px); } button { margin-left: 28px; } }
 }
 @keyframes conexion { from { opacity: 0; transform: translateY(-6px); } }

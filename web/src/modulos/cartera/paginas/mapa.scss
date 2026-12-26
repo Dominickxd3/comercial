@@ -1,0 +1,35 @@
+@use '../../../estilos/tokens' as *;
+
+.mapa-clientes {
+  position: relative;
+  @media (max-width: 599px) { display: grid; gap: 8px; }
+}
+.mapa-clientes__leyenda, .mapa-clientes__ficha { position: absolute; z-index: 5; left: 12px; margin: 0; border: 1px solid $line; border-radius: $radius; background: $surface; @media (max-width: 599px) { position: static; } }
+.mapa-clientes__leyenda {
+  top: 12px; min-width: 190px; padding: 6px 14px; list-style: none; font-size: 0.875rem;
+  li { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+  // El color es el dato: el mismo del marcador
+  i { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 0.6875rem; }
+  span { flex: 1; }
+  b { color: $muted; font-weight: 400; font-variant-numeric: tabular-nums; }
+  @media (max-width: 599px) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+.mapa-clientes__ficha {
+  bottom: 28px; display: grid; gap: 4px; width: min(380px, calc(100% - 84px)); padding: 14px;
+  @media (max-width: 599px) { position: relative; order: -1; left: 0; bottom: 0; width: 100%; }
+  strong { padding-right: 36px; overflow-wrap: anywhere; }
+  small { color: $muted; font-size: 0.8125rem; }
+  p { margin: 4px 0; font-size: 0.875rem; }
+  div { display: flex; flex-wrap: wrap; gap: 8px; }
+}
+.mapa-clientes__cerrar { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: $radius; background: none; color: $muted; cursor: pointer; &:hover { background: $soft; } }
+
+// La primera línea es el nombre; la segunda, su clasificación
+.cliente-etiqueta {
+  padding: 4px 10px; border: 1px solid $line; border-left: 3px solid #64748b; border-radius: $radius; background: $surface; color: $muted !important; font-weight: 400 !important; line-height: 1.35; text-align: left; white-space: pre; pointer-events: none;
+  &::first-line { color: $ink; font-weight: 600; }
+  &--principal { border-left-color: #9333ea; }
+  &--directo { border-left-color: #16a34a; }
+  &--tercero { border-left-color: #ea580c; }
+  &--otro { border-left-color: #1f2937; }
+}

@@ -1,90 +1,59 @@
 @use './tokens' as *;
 
-/* Ajustes del tema Lara para el estilo en blanco y negro */
+/* El tema Lara llevado al estilo minimalista del sistema */
 
 :root {
   --primary-color: #{$ink};
   --primary-color-text: #ffffff;
-  --highlight-bg: #efefef;
+  --highlight-bg: #{$activo};
   --highlight-text-color: #{$ink};
+  --focus-ring: none;
 }
 
-.p-button {
-  border-radius: 999px;
+// Todos transparentes. El principal se distingue por el peso de la letra; el peligroso, por su texto
+.p-button.p-button {
+  border: 1px solid $line; border-radius: $radius; background: transparent; box-shadow: none; color: $ink;
   .p-button-label { font-weight: 600; }
   &.p-button-sm { padding: 0.5rem 0.85rem; font-size: 0.8rem; }
-
-  &:focus { box-shadow: none; }
+  &:not(:disabled):hover { border-color: $linea-fuerte; background: $soft; color: $ink; }
   &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
 
-  &:not(.p-button-text, .p-button-outlined, .p-button-link, .p-button-secondary, .p-button-danger, .p-button-warning, .p-button-success, .p-button-info, .p-button-help) {
-    background: $marca;
-    border-color: $marca;
-    color: #ffffff;
-
-    &:not(:disabled):hover { background: $marca-oscura; border-color: $marca-oscura; }
-  }
-
-  &.p-button-secondary:not(.p-button-text, .p-button-outlined) {
-    background: #efefef;
-    border-color: #efefef;
-    color: $ink;
-
-    &:not(:disabled):hover { background: $line; border-color: $line; color: $ink; }
-  }
-
-  &:is(.p-button-text, .p-button-outlined, .p-button-link):not(.p-button-danger, .p-button-warning, .p-button-success) {
-    background: transparent;
-    color: $ink;
-
-    &:not(:disabled):hover { background: $soft; color: $ink; }
-  }
+  &.p-button-secondary .p-button-label { font-weight: 500; }
+  &:is(.p-button-text, .p-button-link), &:is(.p-button-text, .p-button-link):not(:disabled):hover { border-color: transparent; }
+  &.p-button-danger, &.p-button-danger:not(:disabled):hover { color: $error; }
 }
 
-.p-selectbutton .p-button {
+.p-selectbutton .p-button.p-button {
   border-radius: 0;
 
-  &:first-of-type { border-radius: 999px 0 0 999px; }
-  &:last-of-type { border-radius: 0 999px 999px 0; }
-
-  &:not(.p-highlight) {
-    background: #efefef !important;
-    border-color: #efefef !important;
-    color: $ink !important;
-
-    .p-button-icon-left,
-    .p-button-icon-right { color: inherit; }
-  }
+  &:first-of-type { border-radius: $radius 0 0 $radius; }
+  &:last-of-type { border-radius: 0 $radius $radius 0; }
+  &.p-highlight { background: $activo; }
 }
 
-.p-inputtext,
-.p-dropdown {
-  border-color: $line;
+.p-inputtext {
+  border-color: $line; border-radius: $radius; box-shadow: none;
   color: $ink;
 
-  &:not(.p-disabled):hover { border-color: #8a8a8a; }
+  &:not(.p-disabled):hover { border-color: $linea-fuerte; }
   &:enabled:focus,
-  &:not(.p-disabled).p-focus { border-color: $ink; box-shadow: 0 0 0 1px $ink; }
+  &:not(.p-disabled).p-focus { outline: 0; border-color: $ink; box-shadow: none; }
 }
 
-.p-dropdown .p-inputtext,
-.p-dropdown .p-inputtext:enabled:focus { box-shadow: none; }
+// Lo que flota se separa con su borde, no con sombra
+.p-overlaypanel, .p-menu.p-menu-overlay, .p-sidebar, .p-tooltip .p-tooltip-text { border: 1px solid $line; border-radius: $radius; box-shadow: none; }
+.p-overlaypanel { &::before, &::after { display: none; } }
+.p-tooltip .p-tooltip-text { background: $surface; color: $ink; }
+.p-tooltip .p-tooltip-arrow { display: none; }
 
-.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  color: $ink;
-
-  &.p-highlight,
-  &.p-highlight.p-focus { background: $marca; color: #ffffff; }
-}
-
-.p-checkbox.p-highlight .p-checkbox-box { background: $marca; border-color: $marca; }
+.p-checkbox.p-highlight .p-checkbox-box { background: $ink; border-color: $ink; box-shadow: none; }
 
 .p-dialog {
-  border-radius: 16px;
+  border: 1px solid $line; border-radius: $radius; box-shadow: none;
 
-  .p-dialog-header { color: $ink; border-radius: 16px 16px 0 0; }
+  .p-dialog-header { color: $ink; border-radius: $radius $radius 0 0; }
   .p-dialog-content { color: $ink; }
-  .p-dialog-content:last-of-type { border-radius: 0 0 16px 16px; }
+  .p-dialog-content:last-of-type { border-radius: 0 0 $radius $radius; }
 }
 
 .p-datatable .p-datatable-thead > tr > th { background: $soft; color: $ink; }
@@ -93,10 +62,10 @@
   border-radius: 4px;
   font-weight: 600;
 
-  &.p-tag-info { background: $marca; color: #ffffff; }
-  &.p-tag-secondary { background: $line; color: $ink; }
-  &.p-tag-success { background: #137a3b; color: #ffffff; }
-  &.p-tag-warning { background: #fbbf24; color: #1f1300; }
+  border: 1px solid $line; background: transparent; color: $ink;
+  &.p-tag-success { color: $listo; }
+  &.p-tag-warning { color: $pendiente; }
+  &.p-tag-danger { color: $error; }
 }
 
 a.p-button { font-weight: 600; }
@@ -104,14 +73,20 @@ a.p-button { font-weight: 600; }
 .p-toast.p-toast {
   right: auto; left: 50%; width: min(400px, calc(100vw - 24px)); transform: translateX(-50%);
 
-  .p-toast-message { border: 1px solid; border-radius: 12px; backdrop-filter: none; }
-  .p-toast-message-success { border-color: #137a3b; background: #dcfce7; &, .p-toast-message-icon, .p-toast-icon-close { color: #137a3b; } }
-  .p-toast-message-error { border-color: #b91c1c; background: #fee2e2; &, .p-toast-message-icon, .p-toast-icon-close { color: #b91c1c; } }
+  .p-toast-message { border: 1px solid $line; border-radius: $radius; background: $surface; box-shadow: none; backdrop-filter: none; }
+  .p-toast-message-success { &, .p-toast-message-icon, .p-toast-icon-close { color: $listo; } }
+  .p-toast-message-error { &, .p-toast-message-icon, .p-toast-icon-close { color: $error; } }
 }
 
-.p-inputswitch.p-highlight .p-inputswitch-slider, .p-inputswitch.p-highlight:not(.p-disabled):has(.p-inputswitch-input:hover) .p-inputswitch-slider { background: #000; }
-.p-datatable .p-datatable-tbody > tr { color: #000; }
+.p-inputswitch.p-highlight .p-inputswitch-slider, .p-inputswitch.p-highlight:not(.p-disabled):has(.p-inputswitch-input:hover) .p-inputswitch-slider { background: $ink; }
+.p-inputswitch .p-inputswitch-slider { border-radius: $radius; &::before { border-radius: 3px; } }
+.p-datatable .p-datatable-tbody > tr { color: $ink; }
 
-.p-inline-message.p-inline-message-error { background: #fee2e2; &, .p-inline-message-icon, .p-inline-message-text { color: #b91c1c; } }
-.p-message.p-message-error .p-message-wrapper { color: #b91c1c; }
-.p-inline-message.p-inline-message-warn { background: #fef3c7; &, .p-inline-message-icon, .p-inline-message-text { color: #92400e; } }
+.p-inline-message.p-inline-message-error { border: 1px solid $line; background: $soft; &, .p-inline-message-icon, .p-inline-message-text { color: $error; } }
+.p-message { border: 1px solid $line; border-radius: $radius; background: $soft; }
+.p-message.p-message-error .p-message-wrapper { color: $error; }
+.p-inline-message.p-inline-message-warn { border: 1px solid $line; background: $soft; &, .p-inline-message-icon, .p-inline-message-text { color: $pendiente; } }
+
+.p-progress-spinner-circle { animation: p-progress-spinner-rotate 2s linear infinite, p-progress-spinner-dash 1.5s ease-in-out infinite; stroke: $ink !important; }
+
+.p-dialog .p-dialog-header .p-dialog-header-icon { border-radius: $radius; &:focus-visible { outline: 2px solid $ink; outline-offset: 0; box-shadow: none; } }

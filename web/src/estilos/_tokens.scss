@@ -1,32 +1,21 @@
+// Estilo minimalista: grises, bordes finos, esquinas de 4 px. Sin sombras, degradados ni colores de adorno
 $surface: #ffffff;
-$ink: #000000;
+$ink: #202020;
 $muted: #5e5e5e;
-// El azul del logo: botones principales y lo que está elegido
-$marca: #0f4c81;
-$marca-oscura: #0b3a63;
-$line: #e2e2e2;
-$soft: #f3f3f3;
-$green: #16a34a;
-$red: #dc2626;
-$amber: #f59e0b;
+$line: #e4e4e4;
+// Lo elegido: navegación, pestañas, fila activa
+$activo: #f1f1f1;
+// Cajas informativas y paso del puntero
+$soft: #f7f7f7;
+// Borde al pasar el puntero
+$linea-fuerte: #8a8a8a;
 
-
-$radius-lg: 18px;
-$radius-md: 12px;
-$radius-sm: 8px;
-
-$shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
-$shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.08);
-
+$radius: 4px;
 
 $font-stack: 'Inter var', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
-// Estados: texto y fondo con contraste suficiente
+// Estados: el color avisa algo y va solo en el texto, siempre con su ícono o palabra
 $listo: #137a3b;
-$listo-fondo: #dcfce7;
 $pendiente: #92400e;
-$pendiente-fondo: #fef3c7;
 $revision: #1d4ed8;
-$revision-fondo: #dbeafe;
 $error: #b91c1c;
-$error-fondo: #fee2e2;

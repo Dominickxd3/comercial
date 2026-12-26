@@ -1,15 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
-import { Dropdown } from 'primereact/dropdown';
 import { InputSwitch } from 'primereact/inputswitch';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
-import { MultiSelect } from 'primereact/multiselect';
 import { SelectButton } from 'primereact/selectbutton';
 
 import { api, mensajeDe } from '../../../compartido/api/api';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
+import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { cuenta as contar } from '../../../compartido/formato/fechas';
 import type { Rol } from '../../acceso/contexto/SesionContext';
 import { type Cartera, type Directorio, type Persona, ROL } from '../servicios/tipos';
@@ -46,9 +45,9 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
   const google = persona ? persona.erpActivo === null : conGoogle;
   const delErp = persona ? persona.carteras.length : directorio.cuentas.find((item) => item.cuenta === cuenta)?.carteras;
   const cambiaRol = persona !== null && persona.rol !== 'VENDEDOR' && persona.rol !== 'SUPERVISOR';
-  const trabajadores = directorio.trabajadores.map(({ id, nombre: quien, cargo }) => ({ value: id, label: `${quien} · ${cargo}` }));
+  const trabajadores = directorio.trabajadores.map(({ id, nombre: quien, cargo }) => ({ value: String(id), label: `${quien} · ${cargo}` }));
   // El trabajador ya cesado no está en la lista, pero se tiene que ver
-  if (persona?.trabajadorId && persona.trabajadorVigente === false) trabajadores.unshift({ value: persona.trabajadorId, label: `${persona.trabajador} · cesado` });
+  if (persona?.trabajadorId && persona.trabajadorVigente === false) trabajadores.unshift({ value: String(persona.trabajadorId), label: `${persona.trabajador} · cesado` });
 
   const ve = (parte: Vista): boolean => !persona || !vista || vista === parte;
   // Las carteras de una cuenta del ERP se marcan allá: aquí solo se ven
@@ -87,9 +86,9 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
               </>
             ) : (
               <div className="campo"><label htmlFor="a-cuenta">Usuario del ERP</label>
-                <Dropdown inputId="a-cuenta" value={cuenta || null} filter filterPlaceholder="Buscar por nombre o usuario" placeholder="Elegir usuario" panelClassName="lista-carteras"
-                  onChange={({ value }) => { setCuenta(value as string); setTrabajadorId(directorio.cuentas.find((item) => item.cuenta === value)?.trabajadorId ?? null); }}
-                  options={(verTodas ? directorio.cuentas : vigentes).map((item) => ({ value: item.cuenta, label: `${item.nombre} (${item.cuenta})${item.trabajadorId === null ? ' · sin trabajador vigente' : ''}` }))} />
+                <CampoLista id="a-cuenta" value={cuenta || null} guia="Escribe el nombre o usuario"
+                  onChange={(value) => { setCuenta(value); setTrabajadorId(directorio.cuentas.find((item) => item.cuenta === value)?.trabajadorId ?? null); }}
+                  opciones={(verTodas ? directorio.cuentas : vigentes).map((item) => ({ value: item.cuenta, label: `${item.nombre} (${item.cuenta})${item.trabajadorId === null ? ' · sin trabajador vigente' : ''}` }))} />
                 {directorio.cuentas.length > vigentes.length && (
                   <div className="ventana__casilla"><InputSwitch inputId="a-todas" checked={verTodas} onChange={({ value }) => { setVerTodas(value === true); setCuenta(''); setTrabajadorId(null); }} />
                     <label htmlFor="a-todas">Ver también {contar(directorio.cuentas.length - vigentes.length, 'cuenta', 'cuentas')} sin trabajador vigente</label></div>
@@ -98,11 +97,11 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
           </>
         )}
         {ve('rol') && <div className="campo"><label htmlFor="a-rol">Rol</label>
-          <Dropdown inputId="a-rol" value={rol} onChange={({ value }) => setRol(value as Rol)} options={Object.entries(ROL).map(([value, label]) => ({ value, label }))} />
+          <CampoLista id="a-rol" value={rol} onChange={(value) => setRol(value as Rol)} opciones={Object.entries(ROL).map(([value, label]) => ({ value, label }))} />
           <small className="ayuda">{PERMISOS[rol]}</small></div>}
         {ve('informacion') && <div className="campo"><label htmlFor="a-trabajador">Trabajador <small>(opcional)</small></label>
-          <Dropdown inputId="a-trabajador" value={trabajadorId} onChange={({ value }) => setTrabajadorId((value as number | undefined) ?? null)} showClear filter
-            filterPlaceholder="Buscar trabajador" placeholder="Elegir trabajador" panelClassName="lista-carteras" options={trabajadores} />
+          <CampoLista id="a-trabajador" vaciable value={trabajadorId === null ? null : String(trabajadorId)} guia="Escribe el nombre del trabajador"
+            opciones={trabajadores} onChange={(value) => setTrabajadorId(value ? Number(value) : null)} />
           <small className="ayuda">Si la persona deja la empresa en el ERP, su acceso se corta solo.</small></div>}
         {sinTrabajador && <Message severity="warn" text="Esta cuenta no corresponde a ningún trabajador vigente: puede ser de alguien que ya salió. Elige el trabajador o continúa solo si es una cuenta compartida." />}
         {(ve('carteras') || ve('rol')) && conCartera && !google && delErp !== undefined && (
@@ -115,9 +114,12 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
           : !conCartera && <p className="ventana__erp">Por su rol ve todas las carteras.</p>)}
         {(ve('carteras') || ve('rol')) && conCartera && google && (
           <div className="campo"><label htmlFor="a-carteras">Carteras</label>
-            <MultiSelect inputId="a-carteras" value={elegidas} onChange={({ value }) => setElegidas(value as string[])} filter filterPlaceholder="Buscar cartera"
-              placeholder="Elegir carteras" maxSelectedLabels={2} selectedItemsLabel="{0} carteras" showSelectAll={false} panelClassName="lista-carteras"
-              options={carteras.map((cartera) => ({ value: cartera.codigo, label: `${cartera.nombre} (${contar(cartera.clientes, 'cliente', 'clientes')})` }))} />
+            <CampoLista id="a-carteras" value={null} guia="Escribe la cartera para agregarla" onChange={(codigo) => setElegidas((antes) => [...antes, codigo])}
+              opciones={carteras.filter(({ codigo }) => !elegidas.includes(codigo)).map((cartera) => ({ value: cartera.codigo, label: `${cartera.nombre} (${contar(cartera.clientes, 'cliente', 'clientes')})` }))} />
+            {elegidas.length > 0 && <ul className="elegidas">{elegidas.map((codigo) => {
+              const nombreCartera = carteras.find((cartera) => cartera.codigo === codigo)?.nombre ?? codigo;
+              return <li key={codigo}>{nombreCartera}<button type="button" aria-label={`Quitar ${nombreCartera}`} onClick={() => setElegidas((antes) => antes.filter((uno) => uno !== codigo))}><i className="pi pi-times" aria-hidden="true" /></button></li>;
+            })}</ul>}
             <small className="ayuda">La cuenta de Google no existe en el ERP, por eso se eligen aquí.</small></div>
         )}
         {error && <Message severity="error" text={error} />}

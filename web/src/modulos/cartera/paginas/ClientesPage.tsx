@@ -19,7 +19,7 @@ import { FILTROS, situaciones, TIPO } from '../utilidades/pendientes';
 import './clientes.scss';
 
 const POR_PAGINA = 50;
-const TEXTO = { completo: 'Completo', pendiente: 'Pendiente', corregir: 'Corregir' };
+const TEXTO = { registrado: 'Registrado', sinRegistrar: 'Sin registrar', observado: 'Observado' };
 
 export function ClientesPage() {
   const { usuario } = useSesion();
@@ -85,7 +85,6 @@ export function ClientesPage() {
               ))}
             </tbody>
           </table>
-          <p className="leyenda clientes__leyenda"><span className="punto-estado punto-estado--completo">Completo</span><span className="punto-estado punto-estado--pendiente">Pendiente</span><span className="punto-estado punto-estado--corregir">Corregir</span></p>
           <Paginas pagina={pagina} porPagina={POR_PAGINA} total={lista.datos.total} alCambiar={(otra) => fijar({ pagina: otra })} />
         </>
       )}

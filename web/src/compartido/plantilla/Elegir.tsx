@@ -1,6 +1,9 @@
-import { Dropdown, type DropdownProps } from 'primereact/dropdown';
+import { useId } from 'react';
 
-/** Desplegable de un filtro. La opción de valor '' es «todos»: PrimeReact la trata como vacía, así que su texto va también de guía. */
-export function Elegir({ options, ...resto }: Omit<DropdownProps, 'options'> & { options: { value: string; label: string | null }[] }) {
-  return <Dropdown {...resto} options={options} placeholder={options.find(({ value }) => value === '')?.label ?? undefined} />;
+import { CampoLista } from '../formulario/CampoLista';
+
+/** Lista de un filtro: se escribe en el mismo campo. Al borrar lo escrito vuelve a «todos» (la opción de valor ''). */
+export function Elegir({ id, nombre, value, options, onChange }: { id?: string; nombre?: string; value: string; options: { value: string; label: string | null }[]; onChange: (value: string) => void }) {
+  const propio = useId();
+  return <CampoLista id={id ?? propio} nombre={nombre} value={value} opciones={options.map(({ value: valor, label }) => ({ value: valor, label: label ?? valor }))} onChange={onChange} />;
 }

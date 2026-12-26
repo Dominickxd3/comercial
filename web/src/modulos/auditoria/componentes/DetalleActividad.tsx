@@ -3,14 +3,15 @@ import { Button } from 'primereact/button';
 import { Image } from 'primereact/image';
 
 import { fechaHora } from '../../../compartido/formato/fechas';
+import { AbrirEnMaps } from '../../../compartido/mapas/AbrirEnMaps';
 import { MapaMarcas, type Marca } from '../../../compartido/mapas/MapaMarcas';
 import { VentanaFlotante } from '../../../compartido/plantilla/VentanaFlotante';
 import type { Rol } from '../../acceso/contexto/SesionContext';
 import { ROL } from '../../administracion/servicios/tipos';
-import { type Actividad, describir, dispositivo, lejos, metros, sinUbicacion } from '../utilidades/eventos';
+import { type Actividad, describir, dispositivo, exactitud, lejos, metros, sinUbicacion } from '../utilidades/eventos';
 
 const PERSONA = '#1d4ed8';
-const PUNTO = '#000000';
+const PUNTO = '#202020';
 
 /** Quién, qué, desde dónde y qué cambió. */
 export function DetalleActividad({ actividad, alCerrar, alFiltrarCliente }: { actividad: Actividad; alCerrar: () => void; alFiltrarCliente: (id: number) => void }) {
@@ -23,7 +24,7 @@ export function DetalleActividad({ actividad, alCerrar, alFiltrarCliente }: { ac
   const datos: [string, string | null][] = [
     ['Cliente', actividad.cliente], ['Punto', actividad.punto], ['Fecha y hora', fechaHora(actividad.fecha)], ['Hecho por', actividad.autor], ['Detalle', detalle],
     ['Dispositivo', actividad.navegador && dispositivo(actividad.navegador)], ['IP', actividad.ip],
-    ['Precisión GPS', precisionM === null ? null : `± ${metros(precisionM)}`], ['Distancia al cliente', distanciaM === null ? null : metros(distanciaM)],
+    ['Exactitud de la ubicación', precisionM === null ? null : exactitud(precisionM)], ['Distancia al cliente', distanciaM === null ? null : metros(distanciaM)],
   ];
   return (
     <VentanaFlotante alCerrar={alCerrar} titulo="Detalle de actividad">
@@ -49,7 +50,7 @@ export function DetalleActividad({ actividad, alCerrar, alFiltrarCliente }: { ac
           <>
             <MapaMarcas marcas={[equipo]} />
             <div className="actividad__pie"><span>{equipo.latitude.toFixed(6)}, {equipo.longitude.toFixed(6)}</span>
-              <a className="p-button p-button-secondary p-button-sm" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${equipo.latitude},${equipo.longitude}`}><i className="pi pi-external-link" aria-hidden="true" />&nbsp;Abrir en Google Maps</a></div>
+              <AbrirEnMaps latitude={equipo.latitude} longitude={equipo.longitude} /></div>
           </>
         )}
       </section>
@@ -57,7 +58,7 @@ export function DetalleActividad({ actividad, alCerrar, alFiltrarCliente }: { ac
         <section className="seccion">
           <h2>Ubicaciones comparadas</h2>
           <MapaMarcas marcas={[punto, equipo]} />
-          <p className="leyenda"><span><i style={{ '--color': PUNTO } as object} /> Punto de entrega</span><span><i style={{ '--color': PERSONA } as object} /> Persona y margen del GPS</span>{distanciaM !== null && <strong>A {metros(distanciaM)}</strong>}</p>
+          <p className="leyenda"><span><i style={{ '--color': PUNTO } as object} /> Punto de entrega</span><span><i style={{ '--color': PERSONA } as object} /> Persona (el círculo es la zona donde pudo estar)</span>{distanciaM !== null && <strong>A {metros(distanciaM)}</strong>}</p>
         </section>
       )}
     </VentanaFlotante>

@@ -37,7 +37,7 @@ export function AvancePage() {
       </div>
       <div className="modulo__barra">
         <Buscar valor={texto} alBuscar={setTexto} texto="Buscar vendedor…" />
-        <Elegir value={estado} aria-label="Estado" onChange={({ value }) => setEstado(value as EstadoAvance | '')} options={ESTADOS} />
+        <Elegir value={estado} nombre="Estado" onChange={(value) => setEstado(value as EstadoAvance | '')} options={ESTADOS} />
       </div>
       {visibles.length === 0 ? <Vacio icono="pi-chart-bar" titulo="Ningún vendedor coincide" /> : (
         <table className="rejilla">

@@ -13,7 +13,7 @@
   max-width: 420px;
   margin: auto;
 
-  @media (min-width: 600px) { padding: 40px; border: 1px solid $line; border-radius: 16px; background: $surface; }
+  @media (min-width: 600px) { padding: 40px; border: 1px solid $line; border-radius: $radius; background: $surface; }
 
   h1 { margin: 32px 0 0; font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
   .p-message, .p-inline-message { width: 100%; margin-top: 20px; justify-content: flex-start; }
@@ -43,6 +43,6 @@
 .ingreso-google { min-height: 44px; }
 .ingreso-google__failed, .ingreso__nota { margin: 20px 0 0; color: $muted; font-size: 0.875rem; text-align: center; }
 .ingreso__ubicacion {
-  display: grid; gap: 6px; margin-top: 20px; padding: 14px 16px; border-radius: $radius-md; background: $pendiente-fondo; color: $pendiente; font-size: 0.875rem;
+  display: grid; gap: 6px; margin-top: 20px; padding: 14px 16px; border-radius: $radius; background: $soft; color: $pendiente; font-size: 0.875rem;
   p, ol { margin: 0; } ol { padding-left: 20px; }
 }

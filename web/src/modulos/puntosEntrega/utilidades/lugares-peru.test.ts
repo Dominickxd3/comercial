@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { cambiarLugar, filtrar, lugarOficial, opcionesDe } from './lugares-peru';
+import { filtrar } from '../../../compartido/formulario/filtrar';
+import { cambiarLugar, lugarOficial, opcionesDe } from './lugares-peru';
 
 const de = (departamento: string | null, provincia: string | null, distrito: string | null) => Object.values(lugarOficial({ departamento, provincia, distrito })).join('/');
 
@@ -28,6 +29,7 @@ test('al escribir se filtra, sin tildes y con el nombre que usa la gente', () =>
   assert.deepEqual(nombres(departamento, 'JUNIN'), ['Junín']);
   assert.deepEqual(nombres(distrito, 'chosica'), ['Lurigancho']);
   assert.deepEqual(nombres(distrito, 'xyz'), []);
+  assert.deepEqual(nombres(departamento, 'cuzco'), ['Cusco']);
   assert.equal(nombres(departamento, '').length, 25);
 });
 

@@ -35,10 +35,10 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
   const ir = (id: Pestana, otro: string | null = nuevo ? null : pedido) => setParametros({ editar: id, ...(otro && { punto: otro }) }, { replace: true });
 
   const marca = {
-    ubicacion: !punto || punto.latitude === null ? { texto: 'Pendiente', tono: 'pendiente' } : punto.estado === 'BORRADOR' ? { texto: 'Guardada, falta una foto', tono: 'listo' }
-      : punto.estado === 'OBSERVADO' ? { texto: 'Por corregir', tono: 'error' } : { texto: 'Registrada', tono: 'listo' },
-    fotografias: suyas.length ? { texto: suyas.length === 1 ? '1 foto' : `${suyas.length} fotos`, tono: 'listo' } : { texto: 'Pendiente', tono: 'pendiente' },
-    contactos: contactos.length ? { texto: 'Registrado', tono: 'listo' } : { texto: 'Pendiente', tono: 'pendiente' },
+    ubicacion: !punto || punto.latitude === null ? { texto: 'Sin registrar', tono: 'pendiente' } : punto.estado === 'BORRADOR' ? { texto: 'Guardada, falta una foto', tono: 'listo' }
+      : punto.estado === 'OBSERVADO' ? { texto: 'Observado', tono: 'error' } : { texto: 'Registrada', tono: 'listo' },
+    fotografias: suyas.length ? { texto: suyas.length === 1 ? '1 foto' : `${suyas.length} fotos`, tono: 'listo' } : { texto: 'Sin registrar', tono: 'pendiente' },
+    contactos: contactos.length ? { texto: 'Registrado', tono: 'listo' } : { texto: 'Sin registrar', tono: 'pendiente' },
   };
 
   const hechos = PESTANAS.filter(({ id }) => marca[id].tono === 'listo').length;
@@ -74,7 +74,7 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
 
       {punto?.estado === 'OBSERVADO' && (
         <div className="correccion" role="alert">
-          <p><strong>Por corregir:</strong> {punto.observacion}</p>
+          <p><strong>Observado:</strong> {punto.observacion}</p>
           <Button size="small" label="Ya lo corregí" loading={enviando} onClick={() => void enviar()} />
         </div>
       )}

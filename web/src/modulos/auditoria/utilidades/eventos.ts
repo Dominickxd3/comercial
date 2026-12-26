@@ -44,3 +44,10 @@ export function dispositivo(navegador: string | null): string {
   const buscar = (lista: [RegExp, string][]) => lista.find(([patron]) => patron.test(navegador))?.[1];
   return [buscar(SISTEMAS), buscar(NAVEGADORES)].filter(Boolean).join(' · ') || 'Otro dispositivo';
 }
+
+/** El margen del GPS en palabras: «± 113 m» no lo entiende quien no conoce el término. */
+export function exactitud(margenM: number): string {
+  const hasta = margenM < 1_000 ? `${Math.max(1, Math.round(margenM))} metros` : `${(margenM / 1_000).toLocaleString('es-PE', { maximumFractionDigits: 1 })} km`;
+  const calidad = margenM <= 30 ? 'Exacta' : margenM <= 1_000 ? 'Aproximada' : 'Poco exacta';
+  return `${calidad}: la persona pudo estar hasta a ${hasta} del punto marcado`;
+}

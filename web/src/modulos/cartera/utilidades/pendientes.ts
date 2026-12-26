@@ -5,14 +5,14 @@ export const TIPO: Record<Tipo, string> = { DIRECTO: 'Directo', TERCERO: 'Tercer
 export const ESTADO: Record<EstadoPunto, { texto: string; tono: string }> = {
   BORRADOR: { texto: 'Falta confirmar', tono: 'pendiente' },
   CONFIRMADO: { texto: 'Por validar', tono: 'revision' },
-  OBSERVADO: { texto: 'Por corregir', tono: 'error' },
+  OBSERVADO: { texto: 'Observado', tono: 'error' },
   VALIDADO: { texto: 'Validado', tono: 'listo' },
 };
 
 export const FILTROS: { id: Filtro; texto: string; revisor?: boolean }[] = [
   { id: 'pendientes', texto: 'Pendientes' },
   { id: 'nuevos', texto: 'Nuevos' },
-  { id: 'observados', texto: 'Por corregir' },
+  { id: 'observados', texto: 'Observados' },
   { id: 'sin_punto', texto: 'Sin ubicación' },
   { id: 'sin_foto', texto: 'Sin foto' },
   { id: 'sin_contacto', texto: 'Sin contacto' },
@@ -26,9 +26,9 @@ export const FILTROS: { id: Filtro; texto: string; revisor?: boolean }[] = [
   { id: 'todos', texto: 'Todos' },
 ];
 
-export type Situacion = 'completo' | 'pendiente' | 'corregir';
+export type Situacion = 'registrado' | 'sinRegistrar' | 'observado';
 /** Las tres columnas de la lista. Una dirección sin confirmar todavía es pendiente. */
 export function situaciones(cliente: Pick<ClienteLista, 'observado' | 'sinPunto' | 'porConfirmar' | 'sinFoto' | 'sinContacto'>): Record<'Ubicación' | 'Fotos' | 'Contacto', Situacion> {
-  const falta = (pendiente: boolean): Situacion => (pendiente ? 'pendiente' : 'completo');
-  return { Ubicación: cliente.observado ? 'corregir' : falta(cliente.sinPunto || cliente.porConfirmar), Fotos: falta(cliente.sinFoto), Contacto: falta(cliente.sinContacto) };
+  const falta = (pendiente: boolean): Situacion => (pendiente ? 'sinRegistrar' : 'registrado');
+  return { Ubicación: cliente.observado ? 'observado' : falta(cliente.sinPunto || cliente.porConfirmar), Fotos: falta(cliente.sinFoto), Contacto: falta(cliente.sinContacto) };
 }

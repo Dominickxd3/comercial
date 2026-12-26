@@ -1,21 +1,27 @@
 import { type FocusEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
-import { filtrar, type Opcion } from '../utilidades/lugares-peru';
+import { filtrar, type Opcion } from './filtrar';
 
 interface Props {
-  id: string; value: string | null; opciones: Opcion[]; guia: string; onChange: (valor: string) => void;
-  /** Lista de horas: ícono de reloj, se puede dejar vacía y en el celular no abre el teclado. */
+  id: string; value: string | null; opciones: Opcion[]; guia?: string; onChange: (valor: string) => void;
+  /** Nombre para el lector de pantalla cuando no hay una etiqueta a la vista. */
+  nombre?: string;
+  /** Se puede borrar lo elegido y dejarlo vacío. */
+  vaciable?: boolean;
+  /** Ícono de reloj en lugar de la flecha. */
   reloj?: boolean;
   /** Dónde empieza la lista cuando todavía no hay nada elegido. */
   empezarEn?: string;
 }
 
 /** Se escribe en el mismo campo y la lista se va filtrando. Siempre abre hacia abajo; solo acepta lo que está en ella. */
-export function CampoLista({ id, value, opciones, guia, onChange, reloj = false, empezarEn }: Props) {
+export function CampoLista({ id, value, opciones, guia, onChange, nombre, vaciable = false, reloj = false, empezarEn }: Props) {
   /** Lo que se está escribiendo; null = se muestra lo ya elegido. */
   const [texto, setTexto] = useState<string | null>(null);
   const [abierta, setAbierta] = useState(false);
   const [activa, setActiva] = useState(0);
+  /** Con pocas opciones no hace falta el teclado del celular: se toca y listo. */
+  const sinTeclado = reloj || opciones.length <= 8;
   const entrada = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
   const visibles = texto === null ? opciones : filtrar(opciones, texto);
@@ -46,7 +52,7 @@ export function CampoLista({ id, value, opciones, guia, onChange, reloj = false,
   /** Al salir se toma lo escrito si solo puede ser uno; si no, vuelve a lo que estaba. */
   const alSalir = (event: FocusEvent) => {
     if (event.currentTarget.contains(event.relatedTarget)) return;
-    if (reloj && texto?.trim() === '') { cerrar(); if (value) onChange(''); return; }
+    if (texto?.trim() === '' && (vaciable || opciones.some((opcion) => opcion.value === ''))) { cerrar(); if (value) onChange(''); return; }
     if (texto?.trim() && visibles.length === 1) elegir(visibles[0]!); else cerrar();
   };
   const alPresionar = (event: KeyboardEvent) => {
@@ -61,9 +67,9 @@ export function CampoLista({ id, value, opciones, guia, onChange, reloj = false,
 
   return (
     <div className={`lista ${abierta ? 'lista--abierta' : ''}`} onBlur={alSalir}>
-      <input ref={entrada} id={id} type="text" className="p-inputtext" role="combobox" aria-expanded={abierta} aria-controls={`${id}-lista`} aria-autocomplete="list"
+      <input ref={entrada} id={id} type="text" className="p-inputtext" role="combobox" aria-label={nombre} aria-expanded={abierta} aria-controls={`${id}-lista`} aria-autocomplete="list"
         aria-activedescendant={abierta && visibles[activa] ? `${id}-${activa}` : undefined} value={texto ?? mostrado} placeholder={guia} disabled={opciones.length === 0}
-        autoComplete="off" spellCheck={false} inputMode={reloj ? 'none' : 'text'} onFocus={abrir} onClick={abrir} onKeyDown={alPresionar}
+        autoComplete="off" spellCheck={false} inputMode={sinTeclado ? 'none' : 'text'} onFocus={abrir} onClick={abrir} onKeyDown={alPresionar}
         onChange={(event) => { setTexto(event.target.value); setActiva(0); setAbierta(true); }} />
       <button type="button" tabIndex={-1} aria-label="Ver la lista" disabled={opciones.length === 0} onMouseDown={(event) => event.preventDefault()}
         onClick={() => { if (abierta) cerrar(); else { entrada.current?.focus(); abrir(); } }}><i className={`pi ${reloj ? 'pi-clock' : 'pi-chevron-down'}`} aria-hidden="true" /></button>

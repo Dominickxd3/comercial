@@ -30,7 +30,7 @@ export function EquipoPage() {
       <header className="modulo__titulo"><div><h1>Equipo comercial</h1><p>{cuenta(lista.length, 'vendedor', 'vendedores')} · <Link to="/carteras" className="tabla__enlace">{cuenta(carteras, 'cartera', 'carteras')}</Link></p></div></header>
       <div className="modulo__barra">
         <Buscar valor={texto} alBuscar={setTexto} texto="Buscar vendedor o cartera" />
-        <Elegir value={acceso} aria-label="Acceso al portal" onChange={({ value }) => setAcceso(value as string)} options={[{ value: '', label: 'Todo el equipo' }, { value: 'con', label: 'Con acceso' }, { value: 'sin', label: 'Sin acceso' }]} />
+        <Elegir value={acceso} nombre="Acceso al portal" onChange={(value) => setAcceso(value)} options={[{ value: '', label: 'Todo el equipo' }, { value: 'con', label: 'Con acceso' }, { value: 'sin', label: 'Sin acceso' }]} />
       </div>
       {visibles.length === 0 ? <Vacio icono="pi-users" titulo="Ningún vendedor coincide"><p>Prueba con otro nombre o cartera.</p></Vacio> : (
         <ul className="equipo">

@@ -3,14 +3,14 @@
 .tabla__enlace { color: $ink; font-weight: 600; }
 .persona { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .persona__sesion { color: $muted; }
-.boton-mas { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: $ink; cursor: pointer; &:hover { background: $line; } }
+.boton-mas { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: $radius; background: none; color: $ink; cursor: pointer; &:hover { background: $line; } }
 .menu-persona.p-menu { width: 250px; .menu-peligro .p-menuitem-text, .menu-peligro .p-menuitem-icon { color: $error; } }
-.aviso-error { margin: 0; padding: 12px 16px; border-radius: $radius-sm; background: $error-fondo; color: $error; font-size: 0.875rem; overflow-wrap: anywhere; }
+.aviso-error { margin: 0; padding: 12px 16px; border-radius: $radius; background: $soft; color: $error; font-size: 0.875rem; overflow-wrap: anywhere; }
 
 .equipo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .tarjeta {
-  display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid $line; border-radius: $radius-md; background: $surface; cursor: pointer; transition: border-color 150ms;
-  &:hover { border-color: #8a8a8a; }
+  display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid $line; border-radius: $radius; background: $surface; cursor: pointer; transition: border-color 150ms;
+  &:hover { border-color: $linea-fuerte; }
   > small { overflow: hidden; color: $muted; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
   dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; padding-bottom: 16px; border-bottom: 1px solid $line; }
   dt { color: $muted; font-size: 0.8125rem; } dd { margin: 0; font-size: 1.625rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -20,6 +20,6 @@
 .tarjeta__pie { margin-top: auto; }
 .tarjeta__nombre { overflow: hidden; padding: 0; border: 0; background: none; color: $ink; font: inherit; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 
-.acciones { display: grid; margin: 0; padding: 0; list-style: none; button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: $radius-sm; background: none; color: $ink; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; &:hover:not(:disabled) { background: $soft; } &:disabled { color: $muted; cursor: default; } &.menu-peligro { color: $error; } } }
+.acciones { display: grid; margin: 0; padding: 0; list-style: none; button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: $radius; background: none; color: $ink; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; &:hover:not(:disabled) { background: $soft; } &:disabled { color: $muted; cursor: default; } &.menu-peligro { color: $error; } } }
 .ventana__pie { width: 100%; margin-top: 16px; }
 .ventana__lista { max-height: 260px; margin: 0; padding: 0; overflow: auto; list-style: none; font-size: 0.875rem; li { padding: 8px 0; border-bottom: 1px solid $line; } }

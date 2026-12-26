@@ -3,7 +3,7 @@
 .toast-novedades.p-toast.p-toast {
   right: 16px; left: auto; width: min(360px, calc(100vw - 24px)); transform: none;
 
-  .p-toast-message { border-color: $line; background: $surface; box-shadow: $shadow; }
+  .p-toast-message { border-color: $line; background: $surface; }
   .p-toast-message-content { padding: 14px; }
   .p-toast-summary { color: $ink; font-size: 0.875rem; }
   .p-toast-detail { margin-top: 2px; color: $muted; font-size: 0.8125rem; overflow-wrap: anywhere; }
@@ -17,12 +17,12 @@
 .campana__icono {
   position: relative; display: inline-grid; flex: none;
 
-  b { position: absolute; top: -9px; right: -10px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: $error; color: #fff; font-size: 0.6875rem; line-height: 18px; text-align: center; animation: campana 200ms ease; }
+  b { position: absolute; top: -9px; right: -10px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: $radius; background: $error; color: #fff; font-size: 0.6875rem; line-height: 18px; text-align: center; animation: campana 200ms ease; }
 }
 @keyframes campana { from { transform: scale(0.4); opacity: 0; } }
 
 .novedades.p-overlaypanel {
-  width: min(380px, calc(100vw - 24px)); border: 1px solid $line; border-radius: $radius-md; box-shadow: $shadow;
+  width: min(380px, calc(100vw - 24px)); border: 1px solid $line; border-radius: $radius;
 
   &::before, &::after { display: none; }
   .p-overlaypanel-content { padding: 0; color: $ink; }
@@ -40,5 +40,5 @@
 .novedades__error { color: $error; }
 // Lo recién llegado aparece con un desvanecido corto
 .fila-reciente > td, .fila-reciente { animation: reciente 1.6s ease; }
-@keyframes reciente { from { background: $listo-fondo; } }
-.novedades__incompletos { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: $pendiente-fondo; color: $pendiente; font-size: 0.875rem; font-weight: 600; text-decoration: none; i:last-child { margin-left: auto; font-size: 0.75rem; } }
+@keyframes reciente { from { background: $soft; } }
+.novedades__incompletos { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: $soft; color: $pendiente; font-size: 0.875rem; font-weight: 600; text-decoration: none; i:last-child { margin-left: auto; font-size: 0.75rem; } }

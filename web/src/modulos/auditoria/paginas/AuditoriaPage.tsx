@@ -53,7 +53,7 @@ export function AuditoriaPage() {
         <h2>Historial de actividad</h2>
         <div className="modulo__barra">
           <Buscar valor={filtros.buscar} texto="Buscar usuario, cliente, IP o evento" alBuscar={(buscar) => filtrar({ buscar })} />
-          <Elegir value={filtros.usuario} aria-label="Usuario" filter filterPlaceholder="Buscar persona" panelClassName="lista-carteras" onChange={({ value }) => filtrar({ usuario: value as string })}
+          <Elegir value={filtros.usuario} nombre="Usuario" onChange={(value) => filtrar({ usuario: value })}
             options={[{ value: '', label: 'Todos los usuarios' }, ...personas.map(({ id, nombre }) => ({ value: String(id), label: nombre }))]} />
           <div className="fechas">
             <label>Desde <input type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={(event) => filtrar({ desde: event.target.value })} /></label>

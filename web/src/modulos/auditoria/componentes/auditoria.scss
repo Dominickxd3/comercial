@@ -4,13 +4,13 @@
 .actividad__hora { white-space: nowrap; }
 .actividad__gps { color: $listo; white-space: nowrap; }
 .actividad__sin { color: $muted; }
-.actividad__motivo { padding: 14px 16px; border-radius: $radius-sm; background: $soft; font-size: 0.875rem; }
+.actividad__motivo { padding: 14px 16px; border-radius: $radius; background: $soft; font-size: 0.875rem; }
 .actividad__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.875rem; font-variant-numeric: tabular-nums; a { text-decoration: none; } }
-.actividad__foto img { width: 100%; max-height: 320px; border-radius: $radius-md; object-fit: contain; background: $soft; }
+.actividad__foto img { width: 100%; max-height: 320px; border-radius: $radius; object-fit: contain; background: $soft; }
 .cambios {
   width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.875rem;
   th, td { padding: 9px 8px; border-bottom: 1px solid $line; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
   th { color: $muted; font-weight: 500; }
-  .cambios__nuevo { background: $listo-fondo; color: $listo; font-weight: 600; }
+  .cambios__nuevo { background: $soft; color: $listo; font-weight: 600; }
 }
-.fechas { display: flex; flex-wrap: wrap; gap: 8px; label { display: flex; align-items: center; gap: 8px; color: $muted; font-size: 0.875rem; } input { height: 48px; padding: 0 12px; border: 1px solid $line; border-radius: $radius-sm; background: $surface; color: $ink; font: inherit; } @media (max-width: 599px) { width: 100%; label { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 4px; } input { width: 100%; font-size: 16px; } } }
+.fechas { display: flex; flex-wrap: wrap; gap: 8px; label { display: flex; align-items: center; gap: 8px; color: $muted; font-size: 0.875rem; } input { height: 48px; padding: 0 12px; border: 1px solid $line; border-radius: $radius; background: $surface; color: $ink; font: inherit; } @media (max-width: 599px) { width: 100%; label { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 4px; } input { width: 100%; font-size: 16px; } } }

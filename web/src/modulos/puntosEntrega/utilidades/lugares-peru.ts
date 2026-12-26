@@ -1,3 +1,4 @@
+import type { Opcion } from '../../../compartido/formulario/filtrar';
 import lugares from '../datos/lugares-peru.json';
 import type { Lugar } from './lugar-google';
 
@@ -10,6 +11,7 @@ const OTROS: Record<string, string[]> = {
   Lima: ['Cercado de Lima', 'Lima Cercado', 'Cercado'], Ate: ['Ate Vitarte', 'Vitarte'], 'Santiago de Surco': ['Surco'], Lurigancho: ['Lurigancho Chosica', 'Chosica'],
   'Magdalena del Mar': ['Magdalena'], 'San Juan de Lurigancho': ['SJL'], 'Carmen de la Legua Reynoso': ['Carmen de la Legua'], 'Pueblo Libre': ['Magdalena Vieja'],
 };
+/** Otra forma de escribir un nombre del listado. */
 const IGUALES: Record<string, string> = { cuzco: 'cusco', nazca: 'nasca' };
 
 /** Sin tildes, signos, código postal ni «Provincia de»: «San Martín de Porres 15102» → «san martin de porres». */
@@ -41,21 +43,12 @@ export function lugarOficial(lugar: Lugar): Lugar {
 }
 const unico = (nombres: string[]): string | null => (new Set(nombres).size === 1 ? nombres[0]! : null);
 
-export interface Opcion { value: string; label: string; otros: string }
-const opciones = (nombres: string[], conOtros = false): Opcion[] => nombres.map((nombre) => ({ value: nombre, label: nombre, otros: conOtros ? (OTROS[nombre] ?? []).join(' ') : '' }));
+const opciones = (nombres: string[], conOtros = false): Opcion[] => nombres.map((nombre) => ({ value: nombre, label: nombre, otros: [...(conOtros ? OTROS[nombre] ?? [] : []), ...Object.keys(IGUALES).filter((otro) => IGUALES[otro] === clave(nombre))].join(' ') }));
 
 /** Las provincias del departamento y los distritos de la provincia elegidos. */
 export function opcionesDe({ departamento, provincia }: Lugar): Record<keyof Lugar, Opcion[]> {
   const provincias = PERU[departamento ?? ''] ?? {};
   return { departamento: opciones(Object.keys(PERU)), provincia: opciones(Object.keys(provincias)), distrito: opciones(provincias[provincia ?? ''] ?? [], provincia === 'Lima' || provincia === 'Callao') };
-}
-
-/** Lo que coincide con lo escrito, sin importar tildes ni mayúsculas; primero lo que empieza así. */
-export function filtrar(lista: Opcion[], escrito: string): Opcion[] {
-  const buscado = clave(escrito);
-  if (!buscado) return lista;
-  const orden = ({ label, otros }: Opcion) => (clave(label) === buscado ? 0 : clave(label).startsWith(buscado) ? 1 : ` ${clave(label)}`.includes(` ${buscado}`) ? 2 : clave(otros).includes(buscado) ? 3 : clave(label).includes(buscado) ? 4 : 5);
-  return lista.map((opcion) => ({ opcion, puesto: orden(opcion) })).filter(({ puesto }) => puesto < 5).sort((a, b) => a.puesto - b.puesto).map(({ opcion }) => opcion);
 }
 
 /** Al cambiar el departamento o la provincia, lo que dependía de ellos se vuelve a elegir. */

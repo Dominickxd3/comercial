@@ -5,8 +5,8 @@
 .portal__contenido { width: 100%; padding: 24px 16px 40px; }
 
 .siglas {
-  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
-  background: $marca; color: #fff; font-size: 0.8125rem; font-weight: 700;
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: $radius;
+  background: $activo; color: $ink; font-size: 0.8125rem; font-weight: 700;
 }
 
 .lateral {
@@ -21,7 +21,7 @@
 .lateral__texto { flex: 1; min-width: 0; overflow: hidden; text-align: left; white-space: nowrap; }
 .lateral__cabecera { padding: 12px 12px 6px; }
 .lateral__marca {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px; border-radius: $radius-sm;
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px; border-radius: $radius;
 
   &:hover { background: $soft; }
   img { flex: none; }
@@ -30,11 +30,11 @@
   flex: 1; overflow: hidden auto; padding: 0 12px;
 
   a {
-    display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 2px; padding: 0 12px; border-radius: $radius-sm;
+    display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 2px; padding: 0 12px; border-radius: $radius;
     color: $ink; font-size: 0.875rem; font-weight: 500; text-decoration: none;
 
     &:hover { background: $soft; }
-    &.active { background: $marca; color: #fff; font-weight: 600; }
+    &.active { background: $activo; color: $ink; font-weight: 600; }
   }
 }
 .lateral__seccion { overflow: hidden; }
@@ -44,11 +44,11 @@
 }
 .lateral__pie { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-top: 1px solid $line; }
 .lateral__cuenta {
-  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 6px 8px; border-radius: $radius-sm;
+  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 6px 8px; border-radius: $radius;
 
   &:hover { background: $soft; }
 }
-.lateral__campana { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 1.0625rem !important; &:hover { background: $soft; } }
+.lateral__campana { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: $radius; font-size: 1.0625rem !important; &:hover { background: $soft; } }
 .lateral__flechas { color: $muted; font-size: 0.75rem; }
 
 .lateral--contraida {
@@ -67,9 +67,9 @@
 .portal__barra, .portal__inferior { display: none; }
 
 .menu-cuenta.p-menu {
-  width: 220px; padding: 6px; border: 1px solid $line; border-radius: $radius-md; box-shadow: $shadow;
+  width: 220px; padding: 6px; border: 1px solid $line; border-radius: $radius;
 
-  .p-menuitem-link { min-height: 44px; padding: 0 12px; border-radius: $radius-sm; }
+  .p-menuitem-link { min-height: 44px; padding: 0 12px; border-radius: $radius; }
   .p-menuitem-link .p-menuitem-icon, .p-menuitem-link .p-menuitem-text { color: $ink; font-size: 0.875rem; }
   .menu-cuenta__salir .p-menuitem-link .p-menuitem-icon, .menu-cuenta__salir .p-menuitem-link .p-menuitem-text { color: $error; }
 }
@@ -80,7 +80,7 @@
   .menu-cuenta.p-menu { margin-left: 12px; }
 }
 
-.portal__mas.p-sidebar { height: auto !important; max-height: 85dvh; border-radius: 16px 16px 0 0; .p-sidebar-header { justify-content: space-between; } .p-sidebar-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); } a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: $radius-sm; color: $ink; font-weight: 500; text-decoration: none; &.active { background: $marca; color: #fff; } } }
+.portal__mas.p-sidebar { height: auto !important; max-height: 85dvh; border-radius: $radius $radius 0 0; .p-sidebar-header { justify-content: space-between; } .p-sidebar-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); } a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: $radius; color: $ink; font-weight: 500; text-decoration: none; &.active { background: $activo; color: $ink; } } }
 
 // Celular: marca y cuenta arriba, opciones abajo al alcance del pulgar
 @media (max-width: 767px) {
@@ -92,17 +92,17 @@
   }
   .portal__marca { display: flex; align-items: center; gap: 10px; color: $ink; font-size: 1.0625rem; text-decoration: none; }
   .portal__acciones { display: flex; gap: 4px; }
-  .portal__campana { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: $ink; font-size: 1rem; cursor: pointer; }
-  .portal__cuenta { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .portal__campana { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: $radius; background: none; color: $ink; font-size: 1rem; cursor: pointer; }
+  .portal__cuenta { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: $radius; background: none; cursor: pointer; }
   .portal__inferior {
     position: fixed; inset: auto 0 0; z-index: 20; display: flex; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid $line; background: $surface;
 
     a, button {
-      display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border-radius: $radius-md;
+      display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border-radius: $radius;
       color: $ink; border: 0; background: none; font-family: inherit; font-size: 0.75rem; font-weight: 600; text-decoration: none;
 
-      &.active { background: $marca; color: #fff; }
+      &.active { background: $activo; color: $ink; }
     }
   }
   .portal__contenido { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

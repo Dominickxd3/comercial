@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { filtrar } from '../../../compartido/formulario/filtrar';
 import { escribirHorario, horas, leerHorario, SIN_HORARIO } from './horario';
-import { filtrar } from './lugares-peru';
 
 test('el horario se guarda como una frase y se vuelve a leer igual', () => {
   const casos: [string, Parameters<typeof escribirHorario>[0]][] = [
