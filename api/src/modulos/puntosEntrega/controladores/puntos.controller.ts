@@ -52,8 +52,8 @@ export class PuntosController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Validar u observar un punto (no disponible para vendedores)' })
   async revisar(@Guardado() contexto: Contexto, @Param('id') id: string, @Param('punto') puntoId: string, @Body() body: unknown) {
-    const { valida, observacion } = parseRevision(body);
-    await this.puntos.revisar(contexto, cliente(id), punto(puntoId), parseVersion(body), valida, observacion);
+    const { valida, observacion, apartados } = parseRevision(body);
+    await this.puntos.revisar(contexto, cliente(id), punto(puntoId), parseVersion(body), valida, observacion, apartados);
     return { success: true };
   }
 

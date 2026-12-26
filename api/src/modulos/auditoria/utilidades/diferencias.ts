@@ -17,12 +17,12 @@ function leer(json: string | null): Record<string, unknown> {
 const valor = (dato: unknown): string | null => (typeof dato === 'string' && dato !== '' ? dato : null);
 
 /** Qué cambió en un guardado, campo por campo. Solo datos del cliente: nada sobre el equipo de quien guardó.
- * `completo` es para la auditoría: incluye el estado y lo que tenía un dato retirado. */
+ * De un dato retirado devuelve lo que tenía. `completo` es para la auditoría: incluye también el estado y el tipo de foto. */
 export function diferenciasDe({ operacion, anteriores, nuevos, latAntes, lonAntes, latNueva, lonNueva }:
   Pick<FilaHistorial, 'anteriores' | 'nuevos' | 'latAntes' | 'lonAntes' | 'latNueva' | 'lonNueva'> & { operacion: string }, completo = false): Diferencia[] {
-  if (operacion === 'RETIRAR' && !completo) return [];
+  const conAnteriores = completo || operacion === 'RETIRAR';
   const [antes, despues] = [leer(anteriores), leer(nuevos)];
-  const lista = Object.entries(completo ? { ...CAMPOS, ...DE_AUDITORIA } : CAMPOS).filter(([clave]) => clave in despues || (completo && clave in antes))
+  const lista = Object.entries(completo ? { ...CAMPOS, ...DE_AUDITORIA } : CAMPOS).filter(([clave]) => clave in despues || (conAnteriores && clave in antes))
     .map(([clave, campo]) => ({ campo, antes: valor(antes[clave]), despues: valor(despues[clave]) }))
     .filter((cambio) => cambio.antes !== cambio.despues);
   if (latAntes !== null && lonAntes !== null && latNueva !== null && lonNueva !== null) {

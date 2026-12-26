@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta } from '../../../compartido/formato/fechas';
 import { Buscar } from '../../../compartido/plantilla/Buscar';
 import { Elegir } from '../../../compartido/plantilla/Elegir';
@@ -45,7 +46,7 @@ export function AvancePage() {
           <tbody>
             {visibles.map((fila) => (
               <tr key={fila.cuenta} className="rejilla__abre" onClick={() => setAbierto(fila.cuenta)}>
-                <td className="rejilla__principal"><span className="rejilla__dos"><strong>{fila.nombre}</strong><small>{fila.cargo ?? fila.cuenta}{fila.registrados > 0 && ` · terminó ${cuenta(fila.registrados, 'cliente', 'clientes')}`}</small></span></td>
+                <td className="rejilla__principal"><span className="rejilla__dos"><strong title={fila.nombre}>{nombreCorto(fila.nombre)}</strong><small>{fila.cargo ?? fila.cuenta}{fila.registrados > 0 && ` · terminó ${cuenta(fila.registrados, 'cliente', 'clientes')}`}</small></span></td>
                 <td data-titulo="Cartera" className="rejilla__numero" title={cuenta(fila.carteras, 'cartera', 'carteras')}>{cuenta(fila.clientes, 'cliente', 'clientes')}</td>
                 <td data-titulo="Avance"><span className="barra-avance" title={`${fila.cumplen} de ${fila.clientes}`}><span>{fila.porcentaje} %</span><progress max={100} value={fila.porcentaje} aria-label={`Avance de ${fila.nombre}`} /></span></td>
                 <td data-titulo="Acceso"><span className={`marca marca--${fila.acceso ? 'listo' : 'pendiente'}`}><i className={`pi ${fila.acceso ? 'pi-check' : 'pi-lock'}`} aria-hidden="true" /> {fila.acceso ? 'Con acceso' : 'Sin acceso'}</span></td>

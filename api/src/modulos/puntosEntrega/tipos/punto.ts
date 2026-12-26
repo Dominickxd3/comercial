@@ -1,5 +1,6 @@
 import type { Coordenadas } from '../../../comun/tipos/persona';
 import type { Registro } from '../../auditoria/tipos/registro';
+import type { Apartado } from '../utilidades/correccion';
 import type { Evaluacion } from '../utilidades/evaluar-ubicacion';
 
 export type EstadoPunto = 'BORRADOR' | 'CONFIRMADO' | 'OBSERVADO' | 'VALIDADO';
@@ -29,6 +30,8 @@ export interface PuntoGuardado {
   distrito: string | null; referencia: string | null; horario: string | null; notas: string | null; latitude: number | null; longitude: number | null;
   googleLatitude: number | null; googleLongitude: number | null; principal: boolean; estado: EstadoPunto; fotos: number;
   direccionMarcador: string | null; distritoMarcador: string | null; evaluacion: Evaluacion;
+  /** Lo que se pidió corregir; vacío si no está observado. */
+  apartados: Apartado[];
   observacion: string | null; modificado: Date; modificadoPor: string; version: string;
 }
 
@@ -40,5 +43,5 @@ export abstract class PuntosRepositorio {
   abstract actualizar(id: number, version: Buffer, datos: DatosPunto, estado: EstadoPunto, registro: Registro): Promise<boolean>;
   abstract confirmar(id: number, version: Buffer, registro: Registro): Promise<boolean>;
   abstract retirar(id: number, registro: Registro): Promise<boolean>;
-  abstract revisar(id: number, version: Buffer, valida: boolean, observacion: string | null, registro: Registro): Promise<boolean>;
+  abstract revisar(id: number, version: Buffer, valida: boolean, observacion: string | null, apartados: Apartado[], registro: Registro): Promise<boolean>;
 }

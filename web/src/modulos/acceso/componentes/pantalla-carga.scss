@@ -1,0 +1,21 @@
+@use '../../../estilos/tokens' as *;
+
+// Por encima de todo, también de los avisos. La misma de Distribución de rutas
+.pantalla-carga {
+  position: fixed; inset: 0; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; background: $surface; text-align: center; transition: opacity 0.3s;
+
+  &--sale { opacity: 0; pointer-events: none; }
+  img { object-fit: contain; animation: carga-late 1.6s ease-in-out infinite; }
+  strong { margin-top: 20px; font-size: 1.375rem; }
+  p { margin: 6px 0 0; color: $muted; }
+}
+.pantalla-carga__barra {
+  width: 240px; height: 4px; margin-top: 22px; overflow: hidden; border-radius: $radius; background: $activo;
+
+  span { display: block; width: 40%; height: 100%; border-radius: inherit; background: $ink; animation: carga-avanza 1.3s ease-in-out infinite; }
+}
+@keyframes carga-late { 50% { transform: scale(1.06); } }
+@keyframes carga-avanza { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+
+@media (prefers-reduced-motion: reduce) { .pantalla-carga img, .pantalla-carga__barra span { animation: none; } }

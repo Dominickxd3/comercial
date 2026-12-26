@@ -27,19 +27,18 @@ export function PanelCliente({ id, alCerrar, alCambiar, alVerTerceros }: Props) 
       <>
         <strong>{datos?.cliente.nombre ?? 'Cliente'}</strong>
         <small>{datos ? [TIPO[datos.cliente.tipo], datos.cliente.cartera ?? 'Sin cartera'].join(' · ') : 'Abriendo…'}</small>
+        {marca && <span className={`marca marca--${marca.tono}`}>{marca.texto}</span>}
       </>
     )}>
       {error && !datos && <ErrorCarga texto={error} reintentar={recargar} />}
       {!error && !datos && <Cargando texto="Abriendo el cliente…" />}
-      {datos && marca && (
+      {datos && (
         <div className="ficha">
-          <div className="panel-cliente__acciones">
-            <span className={`marca marca--${marca.tono}`}>{marca.texto}</span>
+          <FichaRevision ruta={ruta} version={version} {...datos} editar={false} revisor={revisor} alCambiar={() => { recargar(); alCambiar?.(); }} acciones={<>
             {datos.cliente.tipo === 'PRINCIPAL' && alVerTerceros && <Button size="small" text label="Ver sus terceros" onClick={() => alVerTerceros(id)} />}
             <Button size="small" severity="secondary" icon={puedeEditar ? 'pi pi-pencil' : 'pi pi-external-link'} label={!puedeEditar ? 'Abrir ficha completa' : revisor ? 'Editar datos' : 'Registrar datos'}
               onClick={() => navegar(`${ruta}${puedeEditar && revisor ? '?editar=ubicacion' : ''}`)} />
-          </div>
-          <FichaRevision ruta={ruta} version={version} {...datos} editar={false} revisor={revisor} alCambiar={() => { recargar(); alCambiar?.(); }} />
+          </>} />
         </div>
       )}
     </VentanaFlotante>

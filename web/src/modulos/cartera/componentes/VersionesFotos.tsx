@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image } from 'primereact/image';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { Cargando } from '../../../compartido/plantilla/Estados';
@@ -27,8 +28,8 @@ function Lista({ ruta, version }: { ruta: string; version: number }) {
               <li key={foto.id}>
                 <Image src={`/api/fotos/${foto.id}`} alt={`${nombreFoto(foto.tipo)}, versión ${fotos.length - i}`} preview loading="lazy" />
                 <span>Versión {fotos.length - i} {foto.activa ? <span className="marca marca--listo">Vigente</span> : <span className="marca">Anterior</span>}</span>
-                <small>Subida por {foto.subidaPor}, {fechaHora(foto.subida)}</small>
-                {foto.retirada && <small>Retirada por {foto.retiradaPor ?? 'alguien'}, {fechaHora(foto.retirada)}</small>}
+                <small>Subida por {nombreCorto(foto.subidaPor)}, {fechaHora(foto.subida)}</small>
+                {foto.retirada && <small>Retirada por {nombreCorto(foto.retiradaPor ?? 'alguien')}, {fechaHora(foto.retirada)}</small>}
               </li>
             ))}
           </ul>

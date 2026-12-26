@@ -1,30 +1,48 @@
-import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Toast } from 'primereact/toast';
 
-import { mensajeDe } from '../api/api';
+import { ErrorApi, mensajeDe } from '../api/api';
+import { type Aviso, type AvisoVisible, TarjetaAvisos } from './TarjetaAvisos';
+import { type ContenidoAviso, VentanaAviso } from './VentanaAviso';
 
 interface Pregunta { titulo: string; texto: string; accion: string; peligro?: boolean }
-interface Novedad { nivel: 'info' | 'success' | 'warn' | 'error'; titulo: string; detalle: ReactNode }
-interface Avisos { exito: (texto: string) => void; error: (error: unknown) => void;
-  /** Lo que hizo otra persona. Si hay una respuesta propia en pantalla no la tapa: queda en la campana. */
-  novedad: (novedad: Novedad) => void; quitar: () => void; preguntar: (pregunta: Pregunta) => Promise<boolean> }
+interface Avisos { exito: (texto: string) => void;
+  /** Ventana con el cono: hay que cerrarla para seguir. */
+  error: (error: unknown) => void;
+  /** Pregunta con dibujo, para lo que merece toda la atención. */
+  avisar: (aviso: ContenidoAviso) => Promise<boolean>;
+  /** Lo que hizo otra persona, o el saludo al entrar. */
+  novedad: (...avisos: Aviso[]) => void; preguntar: (pregunta: Pregunta) => Promise<boolean> }
 const Contexto = createContext<Avisos | null>(null);
 
-/** Un solo aviso a la vez, en la esquina: el nuevo reemplaza al anterior. */
+const MAX_VISIBLES = 4;
+let siguiente = 1;
+
+/** Avisos en la esquina. Con más de cuatro a la vez salen los más antiguos; una respuesta repetida no se acumula. */
 export function AvisosProvider({ children }: { children: ReactNode }) {
-  const toast = useRef<Toast>(null);
-  const propioHasta = useRef(0);
+  const [visibles, setVisibles] = useState<AvisoVisible[]>([]);
+  const [ventana, setVentana] = useState<{ aviso: ContenidoAviso; visible: boolean } | null>(null);
+  const responder = useRef<(acepta: boolean) => void>(() => undefined);
   const avisos = useMemo<Avisos>(() => {
-    const propio = (severity: 'success' | 'error', summary: string, life: number) => { propioHasta.current = Date.now() + life; toast.current?.replace({ severity, summary, life }); };
+    const avisar = (aviso: ContenidoAviso) => new Promise<boolean>((resolve) => {
+      // Solo una a la vez: la anterior queda como cancelada
+      responder.current(false);
+      responder.current = resolve;
+      setVentana({ aviso, visible: true });
+    });
+    const mostrar = (...nuevos: Aviso[]) => setVisibles((antes) => [
+      ...antes.filter(({ titulo, texto }) => !nuevos.some((nuevo) => nuevo.titulo === titulo && nuevo.texto === texto)),
+      ...nuevos.map((nuevo) => ({ ...nuevo, id: siguiente++ })),
+    ].slice(-MAX_VISIBLES));
     return {
-      exito: (texto) => propio('success', texto, 3_500),
-      error: (error) => propio('error', mensajeDe(error), 8_000),
-      novedad: ({ nivel, titulo, detalle }) => {
-        if (Date.now() < propioHasta.current) return;
-        toast.current?.replace({ severity: nivel, summary: titulo, detail: detalle, life: nivel === 'warn' || nivel === 'error' ? 10_000 : 6_000 });
+      exito: (texto) => mostrar({ nivel: 'success', titulo: texto }),
+      error: (error) => {
+        // Sesión vencida: ya se está mostrando el ingreso con ese mismo aviso
+        if (error instanceof ErrorApi && error.estado === 401) return;
+        void avisar({ dibujo: 'cono', titulo: 'Lo sentimos', texto: mensajeDe(error), accion: 'Entendido' });
       },
-      quitar: () => toast.current?.clear(),
+      avisar,
+      novedad: mostrar,
       preguntar: ({ titulo, texto, accion, peligro }) => new Promise((resolve) => {
         confirmDialog({
           header: titulo, message: texto, acceptLabel: accion, rejectLabel: 'Cancelar', defaultFocus: 'reject', draggable: false,
@@ -36,8 +54,9 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
   }, []);
   return (
     <Contexto.Provider value={avisos}>
-      <Toast ref={toast} position="top-right" onRemove={() => { propioHasta.current = 0; }} />
+      <TarjetaAvisos avisos={visibles} quitar={(id) => setVisibles((antes) => antes.filter((aviso) => aviso.id !== id))} quitarTodos={() => setVisibles([])} />
       <ConfirmDialog />
+      {ventana && <VentanaAviso {...ventana} alResponder={(acepta) => { responder.current(acepta); responder.current = () => undefined; setVentana((antes) => antes && { ...antes, visible: false }); }} />}
       {children}
     </Contexto.Provider>
   );

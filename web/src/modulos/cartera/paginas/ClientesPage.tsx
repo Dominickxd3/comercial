@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Skeleton } from 'primereact/skeleton';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { documento } from '../../../compartido/formato/documento';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta } from '../../../compartido/formato/fechas';
@@ -12,10 +13,11 @@ import { BotonExcel } from '../../../compartido/plantilla/BotonExcel';
 import { Buscar } from '../../../compartido/plantilla/Buscar';
 import { ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
 import { Paginas } from '../../../compartido/plantilla/Paginas';
+import { type OpcionTarjeta, TarjetasFiltro } from '../../../compartido/plantilla/TarjetasFiltro';
 import { useSesion } from '../../acceso/contexto/SesionContext';
 import { type FiltrosLista, FiltrosClientes, SIN_FILTROS } from '../componentes/FiltrosClientes';
 import { PanelCliente } from '../componentes/PanelCliente';
-import type { Cartera, ClienteLista, Resumen, Vendedor } from '../tipos/cliente';
+import type { Cartera, ClienteLista, Filtro, Resumen, Vendedor } from '../tipos/cliente';
 import { FILTROS, situaciones, TIPO } from '../utilidades/pendientes';
 import './clientes.scss';
 
@@ -42,14 +44,15 @@ export function ClientesPage() {
   // El vendedor viene a registrar: va directo a la ficha. Los demás consultan sin salir de la lista
   const abrir = (id: number) => (vendedor || celular ? navegar(`/clientes/${id}`) : setAbierto(id));
   const puestos = ([
-    ['filtro', filtro !== 'todos' && FILTROS.find(({ id }) => id === filtro)?.texto], ['vendedor', filtros.vendedor && (vendedores.find((uno) => uno.cuenta === filtros.vendedor)?.nombre ?? filtros.vendedor)],
-    ['supervisor', filtros.supervisor && `Supervisor ${filtros.supervisor}`], ['cartera', filtros.cartera && (carteras.find(({ codigo }) => codigo === filtros.cartera)?.nombre ?? 'Sin cartera')],
+    ['filtro', filtro !== 'todos' && FILTROS.find(({ id }) => id === filtro)?.texto], ['vendedor', filtros.vendedor && nombreCorto(vendedores.find((uno) => uno.cuenta === filtros.vendedor)?.nombre ?? filtros.vendedor)],
+    ['cartera', filtros.cartera && (carteras.find(({ codigo }) => codigo === filtros.cartera)?.nombre ?? 'Sin cartera')],
     ['tipo', filtros.tipo && TIPO[filtros.tipo as keyof typeof TIPO]], ['principal', filtros.principal && 'Terceros de un principal'],
   ] as [keyof FiltrosLista, string | false | undefined][]).filter(([, texto]) => texto);
   const quitar = (clave: keyof FiltrosLista) => cambiar({ [clave]: SIN_FILTROS[clave] });
-  const kpi = (id: 'pendientes' | 'sin_clasificar', texto: string) => (
-    <button type="button" className="indicador" aria-pressed={filtro === id} onClick={() => cambiar({ filtro: filtro === id ? 'todos' : id })}><span>{texto}</span><strong>{resumen ? resumen.conteos[id].toLocaleString('es-PE') : '…'}</strong></button>
-  );
+  const tarjetas = ([
+    ['todos', 'Todos', 'pi-users'], ['pendientes', 'Pendientes', 'pi-clock'], ['completos', 'Completos', 'pi-check-circle'],
+    ['observados', 'Por corregir', 'pi-exclamation-circle'], ['sin_clasificar', 'Sin clasificar', 'pi-tag'],
+  ] as [Filtro, string, string][]).map(([valor, texto, icono]): OpcionTarjeta<Filtro> => ({ valor, texto, icono, total: resumen?.conteos[valor] }));
 
   return (
     <div className="modulo">
@@ -57,7 +60,7 @@ export function ClientesPage() {
         <div><h1>{vendedor ? 'Mis clientes' : 'Clientes'}</h1><p>{lista.datos ? cuenta(lista.datos.total, 'registro', 'registros') : 'Buscando…'}</p></div>
         <BotonExcel ruta={`/exportacion/clientes?${pedido}`} nombre="clientes.xlsx" />
       </header>
-      <div className="indicadores clientes__kpis">{kpi('pendientes', 'Pendientes')}{kpi('sin_clasificar', 'Sin clasificar')}</div>
+      <TarjetasFiltro nombre="Situación" valor={filtro} opciones={tarjetas} alElegir={(elegida) => cambiar({ filtro: elegida })} />
       <div className="modulo__barra clientes__barra">
         <Buscar valor={buscar} texto="Buscar cliente, RUC o DNI" alBuscar={(texto) => cambiar({ buscar: texto })} />
         <Button severity="secondary" icon="pi pi-sliders-h" label={puestos.length ? `Filtros (${puestos.length})` : 'Filtros'} aria-haspopup="dialog" onClick={() => setAbrirFiltros(true)} />

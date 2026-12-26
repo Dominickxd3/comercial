@@ -1,21 +1,27 @@
 @use '../../../estilos/tokens' as *;
 
+// Computadora: los animales a la izquierda y el ingreso a la derecha. Celular: arriba
 .ingreso {
   display: grid;
+  grid-template: clamp(180px, 30dvh, 280px) 1fr / minmax(0, 1fr);
   min-height: 100dvh;
-  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
-  background: $soft;
+  background: $surface;
 
-  @media (max-width: 599px) { background: $surface; }
+  @media (min-width: 900px) {
+    grid-template: minmax(100dvh, auto) / repeat(2, minmax(0, 1fr));
+
+    .animales { position: sticky; top: 0; height: 100dvh; border-right: 1px solid $line; }
+  }
 }
 .ingreso__panel {
   width: 100%;
-  max-width: 420px;
-  margin: auto;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
 
-  @media (min-width: 600px) { padding: 40px; border: 1px solid $line; border-radius: $radius; background: $surface; }
+  @media (min-width: 900px) { align-self: center; padding: 40px; }
 
-  h1 { margin: 32px 0 0; font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
+  h1 { margin: 24px 0 0; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); letter-spacing: -0.02em; line-height: 1.15; }
   .p-message, .p-inline-message { width: 100%; margin-top: 20px; justify-content: flex-start; }
 
   form {
@@ -24,11 +30,10 @@
 
     label { margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; }
     .p-inputtext { width: 100%; height: 48px; margin-bottom: 18px; }
-    > .p-button { height: 48px; justify-content: center; margin-top: 6px; .p-button-label { flex: none; } }
+    > .p-button { height: 48px; justify-content: center; margin-top: 6px; border-color: $ink; .p-button-label { flex: none; } }
   }
 }
 .ingreso__marca { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
-.ingreso__intro { margin: 8px 0 0; color: $muted; }
 .ingreso__clave {
   position: relative;
 
@@ -41,7 +46,27 @@
   &::before, &::after { flex: 1; height: 1px; background: $line; content: ''; }
 }
 .ingreso-google { min-height: 44px; }
-.ingreso-google__failed, .ingreso__nota { margin: 20px 0 0; color: $muted; font-size: 0.875rem; text-align: center; }
+
+// En pantallas amplias todo crece junto
+@media (min-width: 1200px) {
+  .ingreso__panel {
+    max-width: 520px;
+
+    h1 { margin-top: 24px; font-size: 2.375rem; }
+    form {
+      margin-top: 24px;
+
+      label { margin-bottom: 6px; font-size: 0.9375rem; }
+      .p-inputtext { height: 52px; margin-bottom: 18px; padding-left: 14px; font-size: 1.0625rem; }
+      > .p-button { height: 52px; font-size: 1.0625rem; }
+    }
+  }
+  .ingreso__marca { font-size: 1.375rem; img { width: 48px; height: 48px; } }
+  .ingreso__clave .p-button { top: 4px; right: 4px; }
+  // Google limita el tamaño de su botón: se amplía ya dibujado
+  .ingreso-google { zoom: 1.1; }
+}
+.ingreso-google__failed { margin: 16px 0 0; color: $muted; font-size: 0.875rem; }
 .ingreso__ubicacion {
   display: grid; gap: 6px; margin-top: 20px; padding: 14px 16px; border-radius: $radius; background: $soft; color: $pendiente; font-size: 0.875rem;
   p, ol { margin: 0; } ol { padding-left: 20px; }

@@ -1,0 +1,68 @@
+@use '../../estilos/tokens' as *;
+
+// Encima de las ventanas, debajo de la pantalla de carga
+.avisos {
+  position: fixed; top: 16px; right: 16px; z-index: 3000; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: hidden auto; border-radius: 14px; pointer-events: none;
+
+  &--visible { border: 1px solid $line; background: $surface; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.28); pointer-events: auto; }
+  &:hover .aviso__tiempo, &:focus-within .aviso__tiempo { animation-play-state: paused; }
+  // En el celular no debe tapar la campana
+  @media (max-width: 767px) { top: 68px; right: 12px; max-height: calc(100dvh - 144px); }
+}
+.avisos__cerrar {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: $muted; cursor: pointer;
+
+  i { font-size: 0.8125rem; }
+  &:hover { background: $activo; color: $ink; }
+  &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+}
+.aviso {
+  position: relative; display: flex; align-items: flex-start; gap: 12px; margin: 0 14px; padding: 14px 32px 14px 0; animation: aviso-entra 0.42s cubic-bezier(0.21, 1.2, 0.35, 1);
+
+  + .aviso { border-top: 1px solid $line; }
+  &--sale { animation: aviso-sale 0.2s ease-in forwards; .aviso__tiempo { animation: none; } }
+}
+.aviso__cuerpo {
+  min-width: 0; padding-top: 1px; overflow-wrap: anywhere;
+
+  strong { display: block; font-size: 0.9375rem; line-height: 1.35; }
+  p { margin: 2px 0 0; color: $muted; font-size: 0.875rem; line-height: 1.4; }
+}
+.aviso__accion {
+  min-height: 32px; margin: 2px 0 -6px; padding: 0; border: 0; background: none; color: $ink; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+
+  i { font-size: 0.75rem; }
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; }
+}
+.aviso__tiempo {
+  position: absolute; inset: auto 0 0; height: 0; animation: aviso-tiempo 6s linear forwards;
+
+  .aviso--warn &, .aviso--error & { animation-duration: 10s; }
+}
+
+// Cuadro de color con el ícono de cada novedad: aquí y en la campana
+.icono-nivel {
+  display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #e8effe; color: $revision;
+
+  &--success { background: #e6f6eb; color: $listo; }
+  &--warn { background: #ffe8dc; color: $pendiente; }
+  &--error { background: #fde8e8; color: $error; }
+}
+.icono-aviso {
+  flex: none; width: 36px; height: 36px; fill: none; stroke: $revision; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+
+  &--success { stroke: $listo; }
+  &--warn { stroke: $pendiente; }
+  &--error { stroke: $error; }
+  circle, path { stroke-dasharray: 100; animation: aviso-dibuja 0.45s ease-out backwards; }
+  circle { opacity: 0.3; }
+  path { animation-delay: 0.25s; }
+}
+@keyframes aviso-entra { from { opacity: 0; transform: translateX(40px) scale(0.96); } }
+@keyframes aviso-sale { to { opacity: 0; transform: translateX(40px); } }
+@keyframes aviso-tiempo { to { opacity: 0; } }
+@keyframes aviso-dibuja { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+// Sin movimiento, pero con sus animaciones: al terminar es que el aviso se quita
+@media (prefers-reduced-motion: reduce) { .aviso, .icono-aviso * { animation-duration: 1ms; animation-delay: 0s; } }

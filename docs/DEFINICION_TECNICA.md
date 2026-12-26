@@ -123,11 +123,13 @@ Módulos iniciales: autenticación, cartera, puntos de entrega, evidencias, cont
 
 Estados del punto: `BORRADOR` → `CONFIRMADO` (exige marcador y al menos una foto) → `VALIDADO` u `OBSERVADO` (con el motivo). Si se edita un punto validado, también si cambian sus fotos, vuelve a `CONFIRMADO`.
 
-La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotografías, Contactos): cada una se guarda sola y en cualquier orden. Supervisor, distribución y administrador ven todo en una sola ficha de revisión, con «Solicitar corrección», «Aprobar registro» y el historial con el valor anterior de cada cambio; supervisor y administrador también pueden editar, y queda en el mismo historial.
+La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotografías, Contactos): cada una se guarda sola. Al guardar la ubicación se pasa a la foto y después a los contactos. Supervisor, distribución y administrador ven todo en una sola ficha de revisión, con «Solicitar corrección», «Aprobar registro» y el historial con el valor anterior de cada cambio (solo supervisor y administrador; la API no lo entrega a vendedor ni a distribución); supervisor y administrador también pueden editar, y queda en el mismo historial.
+
+**Cierre y corrección:** lo que el vendedor guarda (ubicación, cada foto, cada contacto) ya no lo puede cambiar ni quitar. Con la ubicación, la foto y el contacto guardados tampoco agrega fotos ni contactos; otro punto de entrega recibe sus propias fotos y su primer contacto. Al solicitar una corrección se elige el apartado (Ubicación, Fotografías, Contactos) y solo ese se le abre; la ficha entra directo ahí. Lo exige la API, no solo la pantalla. Supervisor y administrador pueden editar siempre. Requiere el script 012: sin él, una corrección abre los tres apartados. La clasificación también se cierra para el vendedor con un punto registrado y su contacto, salvo que falte clasificar o indicar el principal; una corrección no la reabre: la cambian supervisor o administrador.
 
 **Clasificación** (script 009, aplicado el 25/12/2026): directo, tercero o principal. Un principal puede tener varios terceros; un tercero, un solo principal, que debe estar clasificado como principal. Un principal con terceros no cambia de tipo hasta moverlos. El ERP da el valor inicial y lo elegido en el portal manda, sin escribir en el ERP. Un cliente está completo solo si además está clasificado y, si es tercero, tiene su principal.
 
-**Marcador contra dirección:** al moverlo, el sistema compara la distancia al punto que dio Google (más de 150 m), el distrito y la calle más cercana. Si algo no cuadra no deja guardar hasta corregirlo o confirmar que el marcador está bien; en ese caso, quien revisa ve el aviso.
+**Marcador contra dirección:** al llevarlo a más de 20 m, la dirección, el distrito, la provincia y el departamento se actualizan con los del lugar nuevo; no se pisa lo que la persona escribió ni la dirección de la guía. Después, el sistema compara la distancia al punto que dio Google (más de 150 m), el distrito y la calle más cercana. Si algo no cuadra no deja guardar hasta corregirlo o confirmar que el marcador está bien; en ese caso, quien revisa ve el aviso.
 
 ### Usuarios, trabajadores y cartera automática
 
@@ -149,16 +151,20 @@ La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotograf�
 - Mostrar un aviso explícito antes de solicitar ubicación del dispositivo al guardar, con permiso del navegador. Registrar si se capturó, fue denegada o no estuvo disponible.
 - La comparación entre la ubicación del dispositivo y el punto de entrega será visible únicamente en auditoría administrativa; no será prueba concluyente de visita ni generará sanciones automáticas. Se registra al ingresar (requisito para entrar) y en cada cambio, con aviso; nunca de manera oculta ni continua. Lo guardado sin conexión conserva la ubicación de ese momento.
 - Las fotos se validan, se limitan en tamaño, se comprimen con Sharp a WebP (1280 px, unos 150 KB como máximo habitual), se almacenan de forma privada y se vinculan a la versión mediante una clave opaca y hash SHA-256. Un vendedor no puede reutilizar archivos de otra cartera mediante manipulación de identificadores.
+- La web no acepta una foto de un solo color (cámara tapada o apagada).
 - Cada foto se analiza con Microsoft Defender y se vuelve a generar antes de guardarse; el archivo original nunca se conserva. Reemplazar una foto crea una versión nueva y conserva la anterior.
 - El historial conserva usuario, fecha UTC del servidor, sesión, versión anterior/nueva y evidencias; registrar el resultado de geolocalización del dispositivo al guardar puntos. Definir política de acceso y retención con la empresa y su asesoría legal.
 
 ### Módulos de supervisión y administración
 
-- Supervisión: Mapa, Bandeja de revisión y Reportes (Excel). Administración: Avance, Usuarios y accesos, Seguridad, Auditoría y Sincronización ERP.
+- Administrador y supervisor: Inicio del equipo, con cuatro indicadores, los cinco vendedores con más cartera completada en el período, la composición de la cartera por tipo de cliente y la actividad reciente. El supervisor ve lo de las carteras que tiene asignadas.
+- Vendedor y distribución: el mismo Inicio con sus datos: cuatro indicadores, su avance del registro, la composición de su cartera, y dos listas breves: «Por atender» y «Mis últimos clientes» (tres). No ven la actividad ni el avance de otros vendedores.
+- Las personas del equipo se muestran con su primer apellido y su nombre («Paredes, Carlos»). El nombre completo queda en los Excel y al dar acceso.
+- Supervisión: Mapa, Bandeja de revisión y Reportes (entre dos fechas elegidas en un calendario, de un supervisor o una cartera; Excel). Administración: Avance, Usuarios y accesos, Seguridad y auditoría (una sola pantalla: historial, ingresos fallidos, permisos, sesiones y suspendidos) y Sincronización ERP.
 - La cuenta (habilitada, suspendida, desactivada) es distinta de la sesión (en línea o no). Suspender requiere el script 010.
 - Departamento, provincia y distrito salen del listado del Perú (25, 196 y 1893) que va dentro del sistema, no del ERP. Se completan con Google y se corrigen escribiendo en el mismo campo. La API rechaza un lugar que no exista.
 - El buscador da las sugerencias de Google Maps solo al presionar «Buscar» o Enter, nunca al escribir. Las observaciones del punto requieren el script 011.
-- En el punto y en el contacto todos los datos son obligatorios, salvo el horario y las observaciones. La pantalla marca en rojo lo que falta y la API también lo rechaza.
+- En el punto y en el contacto todos los datos son obligatorios, también el horario de visita (días, desde y hasta), salvo las observaciones. La foto del cliente es obligatoria: sin al menos una, la ubicación queda en borrador (no llega a revisión ni cuenta como completa) y no se guardan los contactos. La pantalla marca en rojo lo que falta y la API también lo rechaza.
 - Estilo minimalista: texto `#202020`, bordes `#E4E4E4`, elegido `#F1F1F1`, botones transparentes, esquinas de 4 px, sin sombras ni degradados. El color solo indica un estado. Todo sale de `web/src/estilos/_tokens.scss`.
 - Todas las listas usan `CampoLista`: se escribe en el mismo campo, sin otro buscador, y abren hacia abajo.
 - Cada apartado de un cliente está Registrado, Sin registrar u Observado.
@@ -176,18 +182,19 @@ La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotograf�
 ## 6. Escalamiento y rendimiento
 
 - Carga inicial comprobada: 3363 clientes y 272 carteras. La tarea de sincronización corre cada 5 minutos.
+- Vigilancia: con `ERP_SERVIDOR_ENLAZADO` y alguna pantalla abierta, la API compara cada 10 segundos una huella de los clientes del ERP (solo lectura). Si cambió, adelanta la tarea de copia y avisa a las pantallas por WebSocket. Un cliente que vuelve por una compra nueva espera a la copia de cada 5 minutos.
 - Sincronización idempotente por `Id_Analit` mediante SQL Agent. Mantener el correlativo propio y la evidencia aunque se reasigne o inactive un cliente. Registrar errores, impedir ejecuciones simultáneas y no eliminar registros ante una lectura incompleta.
 - Paginación y búsqueda mediante el backend y SQL, índices por vendedor, supervisor y nombre. El listado ya va por páginas.
 - Cache de datos solo cuando sea compatible con la seguridad de cartera; las consultas autenticadas no se compartirán entre usuarios.
 - Fotografías: cuatro fotos de 150 KB por cada uno de los 2829 clientes serían alrededor de 1,7 GB de archivos; el historial de versiones y los respaldos aumentarán el consumo.
-- Búsqueda de direcciones por acción explícita del vendedor, sin consultas por cada tecla. Cargar el mapa al abrir el editor.
+- Búsqueda de direcciones por acción explícita del vendedor, sin consultas por cada tecla. El mapa es de referencia: se crea una sola vez por visita y se reutiliza en todas las pantallas (Google cobra cada mapa creado). Las direcciones se consultan solo al buscar o al mover el marcador, y repetir una búsqueda no vuelve a consultar. El punto se obtiene de la búsqueda o del GPS del equipo.
 - RutasGP tiene un mecanismo de balanceo en ramas recientes (`API_COPIES`), confirmado en el script de inicio. No asumir que está activo en producción ni trasladarlo automáticamente a GP Comercial.
 - Para GP Comercial, empezar con una instancia y medir. Si se replicara la API, las sesiones seguirían centralizadas en SQL Server y el almacenamiento de fotos tendría que permanecer accesible de manera consistente. Varias copias en un único host no ofrecen alta disponibilidad ante la caída de ese host.
 
 ## 7. Repositorios, pruebas y mantenimiento
 
 - Un repositorio con workspaces `web/` y `api/`, siguiendo la estructura de RutasGP, documentación en `docs/` y reglas en `CLAUDE.md` o `AGENTS.md`.
-- Cambios de base con scripts numerados y repetibles en `database/`: 001 tablas, 002 sincronización, 003 tarea, 004 usuarios y trabajadores del ERP, 005 primer administrador, 006 permisos, 007 carteras, 008 clientes con movimiento, 009 clasificación y ubicación, 010 suspensión.
+- Cambios de base con scripts numerados y repetibles en `database/`: 001 tablas, 002 sincronización, 003 tarea, 004 usuarios y trabajadores del ERP, 005 primer administrador, 006 permisos, 007 carteras, 008 clientes con movimiento, 009 clasificación y ubicación, 010 suspensión, 011 observaciones del punto, 012 apartados por corregir, 013 tipo «Foto del cliente».
 - Uso de Git, revisión de cambios y archivo bloqueado de dependencias. No publicar archivos `.env` ni secretos.
 - `npm ci`, `npm run typecheck`, `npm test` y `npm run build` antes de publicar.
 - Pruebas críticas: un vendedor no ve clientes de otro, reasignación ERP modifica el acceso, guardado de puntos y fotos correcto, conflicto de revisión concurrente, revocación de sesión anterior y recuperación ante fallo de sincronización.

@@ -6,8 +6,9 @@ import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 import { SelectButton } from 'primereact/selectbutton';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { escribir } from '../../../compartido/formulario/escribir';
-import { api, mensajeDe } from '../../../compartido/api/api';
+import { api } from '../../../compartido/api/api';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { cuenta as contar } from '../../../compartido/formato/fechas';
@@ -29,7 +30,7 @@ const PERMISOS: Record<Rol, string> = {
 };
 
 export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, directorio, alCerrar, alGuardar }: Props) {
-  const { exito } = useAvisos();
+  const { exito, error: mostrarError } = useAvisos();
   const [cuenta, setCuenta] = useState(cuentaInicial);
   const [nombre, setNombre] = useState('');
   const [rol, setRol] = useState<Rol>(persona?.rol ?? 'VENDEDOR');
@@ -66,13 +67,13 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
       exito(persona ? 'Cambios guardados' : 'Acceso creado');
       alGuardar();
     } catch (reason) {
-      setError(mensajeDe(reason));
+      mostrarError(reason);
       setGuardando(false);
     }
   }
 
   return (
-    <Dialog header={persona ? `${vista ? TITULO[vista] : 'Editar'}: ${persona.nombre}` : 'Dar acceso'} visible onHide={alCerrar} draggable={false} className="ventana">
+    <Dialog header={persona ? `${vista ? TITULO[vista] : 'Editar'}: ${nombreCorto(persona.nombre)}` : 'Dar acceso'} visible onHide={alCerrar} draggable={false} className="ventana">
       <form className="ventana__campos" onSubmit={(event) => void guardar(event)}>
         {!persona && (
           <>

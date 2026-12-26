@@ -3,16 +3,26 @@ import { useNavigate } from 'react-router-dom';
 
 import { api, REFRESCAR, SESION_CERRADA } from '../../../compartido/api/api';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
+import type { Aviso } from '../../../compartido/avisos/TarjetaAvisos';
+import { cuenta as contar, fechaHora } from '../../../compartido/formato/fechas';
+import { useSesion } from '../../acceso/contexto/SesionContext';
+import { primerNombre } from '../../acceso/utilidades/nombre';
 import { destinoDe } from '../utilidades/destino';
+import { iconoDe } from '../utilidades/icono';
 import { prepararSonido, sonar } from '../utilidades/sonido';
 import './tiempo-real.scss';
 
 export interface Novedad { id: string; fecha: string; nivel: 'info' | 'success' | 'warn' | 'error'; titulo: string; texto: string; clienteId: number | null; accion: string; persona: string | null; propia: boolean; alerta: boolean }
 export interface Presente { nombre: string; rol: string; desde: string }
-type Mensaje = { tipo: 'novedades'; novedades: Novedad[] } | { tipo: 'presentes'; personas: Presente[] };
+type Mensaje = { tipo: 'novedades'; novedades: Novedad[] } | { tipo: 'presentes'; personas: Presente[] } | { tipo: 'refrescar' };
 
+/** Pide a la campana visible que muestre las notificaciones. */
+export const ABRIR_CAMPANA = 'gpc:abrir-campana';
+const VER_TODAS = { texto: 'Ver notificaciones', alTocar: () => { window.dispatchEvent(new Event(ABRIR_CAMPANA)); } };
 const SESION_TERMINADA = 4001;
 const MAXIMO = 30;
+/** Más novedades a la vez se resumen: tapar la pantalla no ayuda a nadie. */
+const MAX_SEPARADAS = 3;
 const ESPERA_MAX_MS = 30_000;
 
 interface TiempoReal { enVivo: boolean; novedades: Novedad[]; sinVer: number;
@@ -26,28 +36,51 @@ const unir = (nuevas: Novedad[], antes: Novedad[]): Novedad[] =>
 /** Conexión WebSocket con el servidor: refresca la pantalla, muestra el aviso y suena. Si se cae, vuelve a conectar sola. */
 export function TiempoRealProvider({ cuenta, children }: { cuenta: string; children: ReactNode }) {
   const navegar = useNavigate();
-  const { novedad, quitar } = useAvisos();
+  const { novedad } = useAvisos();
   const clave = `gpc.visto.${cuenta}`;
   const [enVivo, setEnVivo] = useState(false);
   const [novedades, setNovedades] = useState<Novedad[]>([]);
   const [incompletos, setIncompletos] = useState(0);
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [visto, setVisto] = useState(() => { try { return localStorage.getItem(clave) ?? ''; } catch { return ''; } });
+  const { usuario, recienIngreso, abierto } = useSesion();
+  // Ya se sabe si hay novedades, o que no se pudo saber
+  const [consultado, setConsultado] = useState(false);
+  const saludado = useRef(false);
+  const sinVer = novedades.filter(({ fecha }) => fecha > visto).length;
   const ir = useRef(navegar);
   ir.current = navegar;
 
+  const avisoDe = useCallback((una: Novedad): Aviso => {
+    const { a, filtros, texto } = destinoDe(una);
+    return { nivel: una.nivel, titulo: una.titulo, texto: una.texto, icono: iconoDe(una), accion: { texto, alTocar: () => ir.current(a, { state: filtros && { filtros } }) } };
+  }, []);
   const anunciar = useCallback((lista: Novedad[]) => {
     const alertas = lista.filter(({ propia, alerta }) => !propia && alerta);
     if (alertas.length === 0) return;
     sonar(alertas.some(({ nivel }) => nivel === 'warn' || nivel === 'error'));
-    // Varios a la vez se resumen en uno: tapar la pantalla no ayuda a nadie
-    const [una] = alertas;
-    if (alertas.length > 1 || !una) { novedad({ nivel: 'info', titulo: `${alertas.length} novedades`, detalle: 'Míralas en Notificaciones.' }); return; }
-    const { a, filtros, texto } = destinoDe(una);
-    novedad({ nivel: una.nivel, titulo: una.titulo, detalle: <>{una.texto}<button type="button" className="toast-ver" onClick={() => { quitar(); ir.current(a, { state: filtros && { filtros } }); }}>{texto}</button></> });
-  }, [novedad, quitar]);
+    if (alertas.length > MAX_SEPARADAS) novedad({ nivel: 'info', icono: 'pi-bell', titulo: `${alertas.length} novedades recibidas`, accion: VER_TODAS });
+    else novedad(...alertas.map(avisoDe));
+  }, [novedad, avisoDe]);
 
   useEffect(prepararSonido, []);
+  // Al entrar: saludo y lo último que pasó mientras no estaba. Al volver con la sesión abierta, solo si hay algo sin ver
+  useEffect(() => {
+    if (!abierto || !consultado || saludado.current) return;
+    saludado.current = true;
+    if (!recienIngreso && sinVer === 0) return;
+    const pendientes = novedades.filter(({ fecha, alerta }) => alerta && fecha > visto).slice(0, MAX_SEPARADAS);
+    if (sinVer > 0) sonar(false);
+    const faltan = sinVer > pendientes.length;
+    const cuantas = `Tienes ${contar(sinVer, 'novedad sin ver', 'novedades sin ver')}`;
+    const accion = faltan ? VER_TODAS : undefined;
+    const anterior = usuario?.ultimoIngreso ? `Ingreso anterior: ${fechaHora(usuario.ultimoIngreso)}` : 'Este es tu primer ingreso';
+    novedad(
+      ...(recienIngreso ? [{ nivel: 'success' as const, titulo: `Hola, ${primerNombre(usuario?.nombre ?? '')}`, texto: faltan ? `${anterior} · ${cuantas}` : anterior, accion }]
+        : faltan ? [{ nivel: 'info' as const, icono: 'pi-bell', titulo: cuantas, accion }] : []),
+      ...pendientes.map(avisoDe),
+    );
+  }, [abierto, consultado, recienIngreso, sinVer, novedades, visto, usuario, novedad, avisoDe]);
   useEffect(() => {
     let vigente = true;
     let socket: WebSocket | null = null;
@@ -68,7 +101,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
         abierto = true;
         espera = 1_000;
         setEnVivo(true);
-        void recientes().catch(() => undefined);
+        void recientes().catch(() => undefined).finally(() => { if (vigente) setConsultado(true); });
         // Lo que cambió mientras no había conexión
         if (!primera) window.dispatchEvent(new CustomEvent(REFRESCAR, { detail: 'todo' }));
         primera = false;
@@ -76,6 +109,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
       socket.onmessage = ({ data }) => {
         const mensaje = JSON.parse(String(data)) as Mensaje;
         if (mensaje.tipo === 'presentes') { setPresentes(mensaje.personas); return; }
+        if (mensaje.tipo === 'refrescar') { window.dispatchEvent(new CustomEvent(REFRESCAR, { detail: 'todo' })); return; }
         setNovedades((antes) => unir(mensaje.novedades.filter(({ propia }) => !propia), antes));
         anunciar(mensaje.novedades);
         window.dispatchEvent(new CustomEvent(REFRESCAR, { detail: mensaje.novedades.some(({ clienteId }) => clienteId !== null) ? 'todo' : 'accesos' }));
@@ -84,6 +118,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
         if (!vigente) return;
         setEnVivo(false);
         setPresentes([]);
+        if (!abierto) setConsultado(true);
         void (async () => {
           if (code === SESION_TERMINADA || !abierto) {
             // Terminó la sesión, o el servidor no aceptó la conexión: se pregunta cuál de las dos
@@ -115,7 +150,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
     setVisto(ahora);
     try { localStorage.setItem(clave, ahora); } catch { /* solo dura esta visita */ }
   }, [clave]);
-  const valor = useMemo(() => ({ enVivo, novedades, incompletos, presentes, marcarVistas, sinVer: novedades.filter(({ fecha }) => fecha > visto).length }), [enVivo, novedades, incompletos, presentes, marcarVistas, visto]);
+  const valor = useMemo(() => ({ enVivo, novedades, incompletos, presentes, marcarVistas, sinVer }), [enVivo, novedades, incompletos, presentes, marcarVistas, sinVer]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

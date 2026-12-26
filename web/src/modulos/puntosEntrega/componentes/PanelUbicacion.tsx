@@ -6,7 +6,6 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { Message } from 'primereact/message';
 
 import { escribir, limpiar } from '../../../compartido/formulario/escribir';
-import { mensajeDe } from '../../../compartido/api/api';
 import { fijarBorrador, leerBorrador } from '../../../compartido/formulario/borrador';
 import { Campo } from '../../../compartido/formulario/Campo';
 import { irAlPrimero } from '../../../compartido/formulario/faltantes';
@@ -18,6 +17,7 @@ import { useSinConexion } from '../../sinConexion/contexto/SinConexionContext';
 import { useEvaluacion } from '../hooks/useEvaluacion';
 import type { PlaceResult } from '../servicios/lugares.service';
 import { type DatosPunto, datosDe, direccionErp, guardarUbicacion } from '../servicios/puntos.service';
+import { baseDe, direccionAlMover, direccionDe } from '../utilidades/direccion-al-mover';
 import { faltaPunto } from '../utilidades/falta-punto';
 import { lugarOficial } from '../utilidades/lugares-peru';
 import { AvisoUbicacion } from './AvisoUbicacion';
@@ -32,12 +32,14 @@ interface Props {
   ruta: string; cliente: Cliente; punto: Punto | null; varios: boolean;
   /** Dentro de la ficha de revisión: mapa listo para mover; los demás datos aparecen al cambiar algo. */
   compacto?: boolean;
+  /** Al guardar, quien registra ya no podrá cambiarla. */
+  seCierra?: boolean;
   alGuardar: (puntoId: number) => void; alContinuar?: () => void; alDescartar?: () => void;
 }
 
 /** Dirección y marcador de un punto de entrega. Se guarda por separado de las fotos y los contactos. */
-export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false, alGuardar, alContinuar, alDescartar }: Props) {
-  const { exito, preguntar } = useAvisos();
+export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false, seCierra = false, alGuardar, alContinuar, alDescartar }: Props) {
+  const { exito, preguntar, error: mostrarError } = useAvisos();
   const { usuario } = useSesion();
   const { conectado } = useSinConexion();
   const erp = direccionErp(cliente);
@@ -45,6 +47,8 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   const clave = `${usuario?.cuenta}.ubicacion.${cliente.id}.${punto?.id ?? 'nuevo'}`;
   const [recuperado] = useState(() => { const antes = leerBorrador<{ version: string; datos: DatosPunto }>(clave); return antes?.version === (punto?.version ?? '') ? antes.datos : null; });
   const [datos, setDatos] = useState<DatosPunto>(() => recuperado ?? datosDe(punto, cliente, !varios));
+  // De dónde partió el marcador: al moverlo lejos cambia la dirección y al volver se recupera
+  const [base, setBase] = useState(() => baseDe(datos));
   const [localizado, setLocalizado] = useState<string | null>(null);
   const [tocado, setTocado] = useState(recuperado !== null);
   const [guardado, setGuardado] = useState<number | null>(null);
@@ -58,16 +62,20 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   const version = useRef(punto?.version ?? '');
   const cambiar = (cambio: Partial<DatosPunto>) => { setTocado(true); setDatos((antes) => ({ ...antes, ...cambio })); };
   const { resultado, cercana, comprobando, alMover, olvidar } = useEvaluacion(ruta, datos, (marcador, lugar) =>
-    // Si todavía no hay distrito, se completa con el del marcador; lo que ya se eligió no se pisa
-    setDatos((antes) => ({ ...antes, marcador, ...(!antes.distrito && lugar?.distrito ? lugar : null) })));
+    setDatos((antes) => ({ ...antes, marcador, ...direccionAlMover(base, antes, marcador?.direccion ? limpiar('direccion', marcador.direccion) : null, lugar) })));
   const diferente = resultado?.estado === 'REVISAR' ? resultado : null;
   const { google } = datos;
-  const ajustado = google && datos.punto && (google.latitude !== datos.punto.latitude || google.longitude !== datos.punto.longitude);
+  const cambiada = !base.fija && base.direccion !== '' && datos.direccion !== base.direccion;
+  const nombreLugar = cambiada ? null : localizado;
+  const deGoogle = google ?? (cambiada ? base.google : null);
+  const ajustado = deGoogle && datos.punto && (deGoogle.latitude !== datos.punto.latitude || deGoogle.longitude !== datos.punto.longitude);
 
   useEffect(() => {
     if (tocado || !punto || punto.version === version.current) return;
     version.current = punto.version;
-    setDatos(datosDe(punto, cliente, !varios));
+    const nuevos = datosDe(punto, cliente, !varios);
+    setDatos(nuevos);
+    setBase(baseDe(nuevos));
   }, [tocado, punto, cliente, varios]);
 
   // Avisa antes de perder lo escrito, también al cambiar de pestaña o cerrar la ventana
@@ -93,7 +101,9 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     const oficial = lugarOficial(lugar);
     olvidar();
     setLocalizado(name);
-    cambiar({ punto: encontrado, google: { ...encontrado, placeId: id }, direccion, ...oficial, marcador: { direccion, distrito: oficial.distrito }, diferenciaAceptada: false });
+    const deBusqueda = { punto: encontrado, google: { ...encontrado, placeId: id }, direccion, ...oficial };
+    setBase(baseDe({ ...datos, ...deBusqueda }));
+    cambiar({ ...deBusqueda, marcador: { direccion, distrito: oficial.distrito }, diferenciaAceptada: false });
   }
   /** Vuelve a dejar el lugar como en `base`; la referencia, el horario y las observaciones no se tocan. */
   function dejarLugar({ direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada }: DatosPunto) {
@@ -102,6 +112,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     setError(null);
     const nuevos = { ...datos, direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada };
     setDatos(nuevos);
+    setBase(baseDe(nuevos));
     setTocado(JSON.stringify(nuevos) !== JSON.stringify(datosDe(punto, cliente, !varios)));
   }
   function quitar() {
@@ -146,7 +157,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
       exito(enCola ? 'Guardado en este equipo. Se subirá al volver la conexión' : 'Ubicación guardada');
       setGuardado(id);
     } catch (reason) {
-      setError(mensajeDe(reason));
+      mostrarError(reason);
       setGuardando(false);
     }
   }
@@ -170,12 +181,14 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
           <div className={`ubicacion__lugar ${punto?.latitude != null && !punto.porSubir && !tocado ? 'ubicacion__lugar--guardada' : ''}`} role="status">
             <i className="pi pi-map-marker" aria-hidden="true" />
             <div>
-              <strong>{localizado ?? (datos.direccion || datos.nombre)}</strong>
-              <em>{comprobando ? 'Comprobando la dirección…' : ajustado ? 'Punto ajustado a mano' : google ? 'Ubicación localizada' : 'Punto marcado en el mapa'}{!comprobando && (tocado ? ' · Sin guardar' : punto?.porSubir ? ' · Por subir' : ' · Guardada')}</em>
+              <strong>{nombreLugar ?? ([datos.direccion, datos.distrito && !datos.direccion.includes(datos.distrito) && datos.distrito].filter(Boolean).join(', ') || datos.nombre)}</strong>
+              <em>{comprobando ? 'Buscando la dirección del marcador…' : ajustado ? 'Punto ajustado a mano' : google ? 'Ubicación localizada' : 'Punto marcado'}{!comprobando && (tocado ? ' · Sin guardar' : punto?.porSubir ? ' · Por subir' : ' · Guardada')}</em>
+              {cercana && !cambiada && !diferente && <em>Más cerca del marcador: {cercana.direccion}</em>}
               <span>
                 <button type="button" onClick={() => setCentrado((valor) => valor + 1)}>Centrar ubicación</button>
                 {guardada && tocado && <button type="button" onClick={() => dejarLugar(datosDe(punto, cliente, !varios))}>Volver a la guardada</button>}
-                {ajustado && !diferente && <button type="button" onClick={() => mover({ latitude: google.latitude, longitude: google.longitude })}>Volver al punto de Google</button>}
+                {cambiada && !comprobando && <button type="button" onClick={() => { setBase({ ...base, fija: true }); cambiar({ ...direccionDe(base), diferenciaAceptada: false }); }}>Conservar la dirección anterior</button>}
+                {ajustado && !diferente && <button type="button" onClick={() => mover({ latitude: deGoogle.latitude, longitude: deGoogle.longitude })}>Volver al punto de Google</button>}
               </span>
             </div>
             <button type="button" className="ubicacion__quitar" aria-label="Quitar esta ubicación" title="Quitar esta ubicación" onClick={quitar}><i className="pi pi-times" aria-hidden="true" /></button>
@@ -188,16 +201,21 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
         )}
         {diferente && (
           <AvisoUbicacion evaluacion={diferente} aceptada={datos.diferenciaAceptada} cercana={cercana?.direccion ?? null}
-            alVolver={ajustado ? () => { olvidar(); cambiar({ punto: { latitude: google.latitude, longitude: google.longitude }, marcador: null, diferenciaAceptada: false }); } : null}
-            alUsarCercana={() => cercana && cambiar({ direccion: cercana.direccion, ...cercana.lugar, google: null, diferenciaAceptada: false })}
+            alVolver={ajustado && google ? () => { olvidar(); cambiar({ punto: { latitude: google.latitude, longitude: google.longitude }, marcador: null, diferenciaAceptada: false }); } : null}
+            alUsarCercana={() => {
+              if (!cercana) return;
+              const delMarcador = { direccion: cercana.direccion, ...cercana.lugar, google: null };
+              setBase(baseDe({ ...datos, ...delMarcador }));
+              cambiar({ ...delMarcador, diferenciaAceptada: false });
+            }}
             alAceptar={() => cambiar({ diferenciaAceptada: true })} />
         )}
       </div>
 
       <div className="ubicacion__mapa">
         <MapaPunto punto={datos.punto} centro={cliente.latitudErp !== null && cliente.longitudErp !== null ? { latitude: cliente.latitudErp, longitude: cliente.longitudErp } : null}
-          etiqueta={localizado ?? (datos.nombre === 'Local' ? undefined : datos.nombre)} centrado={centrado} alMover={mover} />
-        <p className={`ubicacion__ayuda ${faltan.punto ? 'campo--falta' : ''}`} role={faltan.punto ? 'alert' : undefined}>{faltan.punto ?? (datos.punto ? 'Arrastra el marcador rojo hasta la puerta donde se entrega.' : 'Busca la dirección o toca el mapa para poner el marcador.')}</p>
+          etiqueta={nombreLugar ?? (datos.nombre === 'Local' ? undefined : datos.nombre)} centrado={centrado} alMover={mover} />
+        {(faltan.punto || !datos.punto) && <p className={`ubicacion__ayuda ${faltan.punto ? 'campo--falta' : ''}`} role={faltan.punto ? 'alert' : undefined}>{faltan.punto ?? 'Busca la dirección o pulsa «Estoy en el local». El mapa es solo de referencia.'}</p>}
       </div>
 
       {(!compacto || tocado) && <div className="ubicacion__datos">
@@ -207,13 +225,13 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
         )}
         <Campo id="p-direccion" nombre="Dirección" falta={faltan.direccion}>
           <InputTextarea id="p-direccion" value={datos.direccion} rows={2} autoResize maxLength={250} required
-            {...escribir('direccion', (direccion) => cambiar({ direccion: direccion.replace(/\n/g, ' '), diferenciaAceptada: false }))} /></Campo>
-        <CampoLugar faltan={faltan} value={{ departamento: datos.departamento, provincia: datos.provincia, distrito: datos.distrito }} onChange={(lugar) => cambiar({ ...lugar, diferenciaAceptada: false })} />
+            {...escribir('direccion', (direccion) => { setBase((antes) => ({ ...antes, fija: true })); cambiar({ direccion: direccion.replace(/\n/g, ' '), diferenciaAceptada: false }); })} /></Campo>
+        <CampoLugar faltan={faltan} value={{ departamento: datos.departamento, provincia: datos.provincia, distrito: datos.distrito }} onChange={(lugar) => { setBase((antes) => ({ ...antes, fija: true })); cambiar({ ...lugar, diferenciaAceptada: false }); }} />
         <Campo id="p-referencia" nombre="Referencia" falta={faltan.referencia}>
           <InputText id="p-referencia" value={datos.referencia} {...escribir('texto', (referencia) => cambiar({ referencia }))} maxLength={500} placeholder="Puesto, puerta de ingreso o referencia comercial" autoComplete="off" /></Campo>
       </div>}
       {(!compacto || tocado) && <div className="ubicacion__extra">
-        <CampoHorario value={datos.horario} onChange={(horario) => cambiar({ horario })} />
+        <CampoHorario value={datos.horario} falta={faltan.horario} onChange={(horario) => cambiar({ horario })} />
         <div className="campo"><label htmlFor="p-notas">Observaciones <small>(opcional)</small></label>
           <InputTextarea id="p-notas" value={datos.notas} rows={3} autoResize maxLength={500} {...escribir('texto', (notas) => cambiar({ notas }))}
             placeholder="Ejemplo: llamar antes de llegar y preguntar por el encargado" />
@@ -222,7 +240,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
 
       {(!compacto || tocado) && <footer className="panel__pie">
         {aviso && <Message severity="error" text={aviso} />}
-        <p>{tocado && alDescartar && <Button type="button" text label="Descartar" disabled={guardando} onClick={alDescartar} />}{tocado ? 'Al guardar se registran tu usuario, la hora y la ubicación de este equipo.' : ''}</p>
+        <p>{tocado && alDescartar && <Button type="button" text label="Descartar" disabled={guardando} onClick={alDescartar} />}{tocado ? seCierra ? 'Revísala bien: al guardar ya no podrás cambiarla, salvo que te pidan una corrección. Se registran tu usuario, la hora y la ubicación de este equipo.' : 'Al guardar se registran tu usuario, la hora y la ubicación de este equipo.' : ''}</p>
         <Button type="submit" label={guardando ? 'Guardando…' : comprobando ? 'Comprobando…' : compacto ? 'Guardar ubicación' : tocado ? 'Guardar y continuar' : 'Continuar'} icon={compacto ? undefined : 'pi pi-arrow-right'} iconPos="right" loading={guardando || comprobando} />
       </footer>}
     </form>

@@ -4,7 +4,7 @@ Nada de esto se hace sin autorización expresa. Aquí no van IPs, nombres de ser
 
 ## Una sola vez
 
-1. **Base:** ejecutar `database/004_usuarios_erp.sql` tal como está. Escribir la cuenta del administrador en `005_primer_administrador.sql` y ejecutarlo. Crear en SQL Server un inicio de sesión solo para la aplicación, escribir su nombre en `006_permisos_aplicacion.sql` y ejecutarlo. Después, 007 a 011 en orden (010 es la suspensión de usuarios; 011, las observaciones del punto).
+1. **Base:** ejecutar `database/004_usuarios_erp.sql` tal como está. Escribir la cuenta del administrador en `005_primer_administrador.sql` y ejecutarlo. Crear en SQL Server un inicio de sesión solo para la aplicación, escribir su nombre en `006_permisos_aplicacion.sql` y ejecutarlo. Después, 007 a 013 en orden (010 es la suspensión de usuarios; 011, las observaciones del punto; 012, los apartados por corregir; 013, el tipo «Foto del cliente»).
 2. **Carpeta de fotos:** privada, fuera del sitio de IIS, con permiso de escritura solo para la cuenta del servicio.
 3. **`api/.env`:** copiar `api/.env.example` y completarlo en el servidor. `AUTH_SECRET` es nuevo y aleatorio, distinto al de RutasGP.
 4. **Servicio de Windows** propio, con Node 22 y `NODE_ENV=production`, en el puerto 3100 y solo en `127.0.0.1`.
@@ -24,6 +24,6 @@ Nada de esto se hace sin autorización expresa. Aquí no van IPs, nombres de ser
 
 - En un celular real, con HTTPS: instalar la aplicación, dar la ubicación, tomar una foto, guardar sin señal y ver que sube al volver.
 - Con dos vendedores reales: cada uno ve solo sus clientes y un segundo ingreso cierra el primero.
-- Cambiar la contraseña de administración de SQL Server que se compartió por chat.
+- Cambiar la contraseña de administración de SQL Server.
 - Revisar con asesoría legal el aviso de datos personales y ubicación (Ley 29733).
 - Revisar las condiciones de Google Maps: limitan guardar las coordenadas que devuelve su buscador (`latitud_google` y `longitud_google`). El punto que marca el vendedor es dato propio.

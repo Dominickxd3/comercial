@@ -17,6 +17,11 @@ export function enCartera(cartera: string | null, alias: string): string {
   return cartera === SIN_CARTERA ? `${alias}.cod_vendedor IS NULL` : `${alias}.cod_vendedor = @cartera`;
 }
 
+/** Las que le marcó el ERP, o las que se le dieron en el portal. */
+export const deVendedor = (alias: string): string => `(EXISTS (SELECT 1 FROM dbo.UsuariosERPCarteras w WHERE w.cuenta = @vendedor AND w.cod_cartera = ${alias}.cod_vendedor)
+  OR EXISTS (SELECT 1 FROM dbo.UsuarioCarteras w INNER JOIN dbo.Usuarios u ON u.id_usuario = w.id_usuario
+    WHERE u.cuenta = @vendedor AND w.hasta_utc IS NULL AND w.cod_cartera = ${alias}.cod_vendedor))`;
+
 /** Quién registra puntos, fotos y contactos. Distribución solo revisa. */
 export const puedeEditar = (rol: Rol): boolean => rol !== 'DISTRIBUCION';
 /** Quién revisa un punto confirmado. El vendedor no aprueba lo suyo. */

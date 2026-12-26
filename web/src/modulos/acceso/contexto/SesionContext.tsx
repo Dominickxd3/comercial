@@ -18,12 +18,23 @@ interface Sesion {
   /** Sin la ubicación del equipo, el servidor no abre la sesión. */
   entrar: (credencial: Credencial, equipo: Punto, reemplazar: boolean) => Promise<void>;
   salir: () => Promise<void>;
+  /** Acaba de ingresar en esta pestaña; al volver con la sesión abierta es falso. */
+  recienIngreso: boolean;
+  /** Terminó la pantalla de carga y ya se ve el portal. */
+  abierto: boolean;
+  abrir: () => void;
 }
 const Contexto = createContext<Sesion | null>(null);
 
 export function SesionProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<{ cargando: boolean; usuario: Usuario | null; aviso: string | null; googleClientId: string | null }>(
     { cargando: true, usuario: null, aviso: null, googleClientId: null });
+
+  const [recienIngreso, setRecienIngreso] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const abrir = useCallback(() => setAbierto(true), []);
+  const conSesion = estado.usuario !== null;
+  useEffect(() => { if (!conSesion) setAbierto(false); }, [conSesion]);
 
   const leer = useCallback(async () => {
     const { usuario, aviso, opciones } = await api<RespuestaSesion>('/sesion').catch(async (error: unknown) => {
@@ -45,9 +56,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   }, [leer]);
 
   const sesion = useMemo<Sesion>(() => ({
-    ...estado,
+    ...estado, recienIngreso, abierto, abrir,
     entrar: async (credencial, equipo, reemplazar) => {
       await api('/sesion', { metodo: 'POST', cuerpo: { ...credencial, reemplazar, equipo } });
+      setRecienIngreso(true);
       await leer();
       void respaldarSesion(await api('/sesion'));
     },
@@ -57,7 +69,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       olvidarBorradores();
       setEstado((antes) => ({ ...antes, usuario: null, aviso: null }));
     },
-  }), [estado, leer]);
+  }), [estado, recienIngreso, abierto, abrir, leer]);
   return <Contexto.Provider value={sesion}>{children}</Contexto.Provider>;
 }
 

@@ -4,6 +4,7 @@ import { Dialog } from 'primereact/dialog';
 import { Menu } from 'primereact/menu';
 import { Sidebar } from 'primereact/sidebar';
 
+import { nombreCorto } from '../formato/nombre';
 import { useSesion } from '../../modulos/acceso/contexto/SesionContext';
 import { useSinConexion } from '../../modulos/sinConexion/contexto/SinConexionContext';
 import { BarraConexion } from '../../modulos/sinConexion/componentes/BarraConexion';
@@ -42,7 +43,7 @@ export function Plantilla({ secciones }: { secciones: Seccion[] }) {
   // Más de cuatro no entran al alcance del pulgar: el resto va en «Más»
   const abajo = opciones.length > EN_CELULAR ? opciones.slice(0, EN_CELULAR - 1) : opciones;
   const resto = opciones.slice(abajo.length);
-  const nombre = usuario?.nombre ?? '';
+  const nombre = nombreCorto(usuario?.nombre ?? '');
   const rol = usuario ? ROL[usuario.rol] : '';
   const siglas = iniciales(nombre);
 

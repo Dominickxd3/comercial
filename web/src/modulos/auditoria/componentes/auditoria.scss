@@ -1,6 +1,7 @@
 @use '../../../estilos/tokens' as *;
 
-.presentes { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; small { color: $muted; } }
+// Solo se oculta: la ficha sigue abierta debajo, con su pestaña y su posición
+body:has(.actividad__titulo) .p-dialog-mask:has(.flotante--grande) { visibility: hidden; }
 .actividad__hora { white-space: nowrap; }
 .actividad__gps { color: $listo; white-space: nowrap; }
 .actividad__sin { color: $muted; }

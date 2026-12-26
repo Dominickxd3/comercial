@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { Button } from 'primereact/button';
 import { ProgressSpinner } from 'primereact/progressspinner';
 
+import { DibujoCono } from '../avisos/Dibujos';
+import '../avisos/ventana-aviso.scss';
+
 export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
   return (
     <div className="estado" role="status">
@@ -13,8 +16,8 @@ export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
 export function ErrorCarga({ texto, reintentar }: { texto: string; reintentar: () => void }) {
   return (
     <div className="estado" role="alert">
-      <i className="pi pi-exclamation-circle" aria-hidden="true" /> <p>{texto}</p>
-      <Button label="Reintentar" severity="secondary" onClick={reintentar} />
+      <DibujoCono /> <strong className="estado__titulo">Lo sentimos</strong> <p>{texto}</p>
+      <Button className="ventana-aviso__aceptar" label="Reintentar" onClick={reintentar} />
     </div>
   );
 }

@@ -19,19 +19,27 @@ export function CarterasPage() {
   const { datos, error, cargando, recargar } = useDatos<{ carteras: Cartera[] }>('/carteras');
   const carteras = datos?.carteras ?? [];
   const visibles = buscarCarteras(carteras, texto);
-  const clientes = carteras.reduce((suma, cartera) => suma + cartera.clientes, 0);
+  const suma = (campo: 'clientes' | 'completos' | 'nuevos') => carteras.reduce((total, cartera) => total + cartera[campo], 0);
+  const [clientes, completos] = [suma('clientes'), suma('completos')];
 
   return (
     <div className="clientes">
       <header className="clientes__titulo">
         <div>
-          {rol === 'ADMIN' && <Link to="/" className="clientes__volver"><i className="pi pi-arrow-left" aria-hidden="true" /> Equipo comercial</Link>}
+          {rol === 'ADMIN' && <Link to="/equipo" className="clientes__volver"><i className="pi pi-arrow-left" aria-hidden="true" /> Equipo comercial</Link>}
           <h1>{rol === 'VENDEDOR' ? 'Mis carteras' : 'Carteras'}</h1>
           {datos && carteras.length > 0 && (
             <p>{cuenta(carteras.filter(({ nombre }) => nombre).length, 'cartera', 'carteras')} · <Link to="/clientes" className="clientes__enlace">Ver {cuenta(clientes, 'cliente', 'clientes')}</Link></p>
           )}
         </div>
       </header>
+      {carteras.length > 0 && (
+        <div className="indicadores">
+          {([['Clientes', clientes, 'todos'], ['Completos', completos, 'completos'], ['Por completar', clientes - completos, 'pendientes'], ['Nuevos', suma('nuevos'), 'nuevos']] as const).map(([nombre, valor, filtro]) => (
+            <Link key={filtro} to="/clientes" state={{ filtros: { filtro } }} className="indicador"><span>{nombre}</span><strong>{valor.toLocaleString('es-PE')}</strong></Link>
+          ))}
+        </div>
+      )}
       {carteras.length > 8 && (
         <div className="clientes__buscar">
           <i className="pi pi-search" aria-hidden="true" />
@@ -42,7 +50,7 @@ export function CarterasPage() {
       {cargando && <div className="clientes__lista" role="status" aria-label="Cargando carteras">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} height="68px" />)}</div>}
       {datos && carteras.length === 0 && <Vacio icono="pi-briefcase" titulo="Todavía no tienes carteras"><p>Pide a un administrador que te asigne tu cartera.</p></Vacio>}
       {carteras.length > 0 && visibles.length === 0 && <Vacio icono="pi-briefcase" titulo="Ninguna cartera coincide"><p>Prueba con otro nombre o código.</p></Vacio>}
-      <ul className="clientes__lista">{visibles.map((cartera) => <FilaCartera key={cartera.codigo} cartera={cartera} />)}</ul>
+      <ul className="clientes__lista clientes__lista--carteras">{visibles.map((cartera) => <FilaCartera key={cartera.codigo} cartera={cartera} />)}</ul>
     </div>
   );
 }

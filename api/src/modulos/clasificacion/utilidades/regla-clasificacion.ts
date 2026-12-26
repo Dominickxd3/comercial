@@ -1,3 +1,4 @@
+import type { Rol } from '../../../comun/tipos/persona';
 import type { Cambio, Clasificacion } from '../tipos/clasificacion';
 
 /** Qué impide el cambio, o null si se puede. Un principal tiene varios terceros; un tercero, un solo principal. */
@@ -10,3 +11,7 @@ export function impedimento(clienteId: number, { tipo, principalId }: Cambio, an
   }
   return null;
 }
+
+/** Con un punto registrado y su contacto, el vendedor ya no cambia la clasificación. Si falta clasificar o indicar el principal, todavía la completa. */
+export const clasificacionCerrada = (rol: Rol, { tipo, principal }: Pick<Clasificacion, 'tipo' | 'principal'>, puntos: { estado: string }[], contactos: number): boolean =>
+  rol === 'VENDEDOR' && tipo !== 'SIN_CLASIFICAR' && (tipo !== 'TERCERO' || principal !== null) && contactos > 0 && puntos.some(({ estado }) => estado !== 'BORRADOR');

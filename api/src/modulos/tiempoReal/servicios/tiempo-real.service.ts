@@ -53,6 +53,13 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
     this.espera = setTimeout(() => { this.espera = undefined; this.encolar(() => this.repartir()); }, 150);
   }
 
+  get hayPantallas(): boolean { return this.conexiones.size > 0; }
+
+  /** Cambiaron los clientes copiados del ERP: cada pantalla vuelve a pedir lo suyo. No lleva ningún dato. */
+  refrescar(): void {
+    for (const conexion of this.conexiones) this.enviar(conexion, { tipo: 'refrescar' });
+  }
+
   private async abrir(request: IncomingMessage, socket: Duplex, cabeza: Buffer): Promise<void> {
     socket.on('error', () => socket.destroy());
     const rechazar = (estado: string) => socket.end(`HTTP/1.1 ${estado}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);

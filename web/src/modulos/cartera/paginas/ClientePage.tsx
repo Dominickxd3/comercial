@@ -8,6 +8,7 @@ import { Clasificacion } from '../../clasificacion/componentes/Clasificacion';
 import { FichaRevision } from '../componentes/FichaRevision';
 import { RegistroCliente } from '../componentes/RegistroCliente';
 import { useFichaCliente } from '../hooks/useFichaCliente';
+import { registrado } from '../utilidades/correccion';
 import { situacion } from '../utilidades/situacion';
 import '../../puntosEntrega/componentes/paneles.scss';
 import '../../contactos/componentes/contactos.scss';
@@ -36,7 +37,7 @@ export function ClientePage() {
         <Button text icon="pi pi-arrow-left" label={revisor ? 'Clientes' : 'Mis clientes'} onClick={() => (window.history.state?.idx > 0 ? navegar(-1) : navegar('/clientes'))} />
         <div className="ficha__nombre">
           <h1>{datos.nombre}</h1>
-          <Clasificacion key={id} ruta={ruta} cliente={datos} editar={puedeEditar} alCambiar={recargar} />
+          <Clasificacion key={id} ruta={ruta} cliente={datos} editar={puedeEditar} cerrada={!revisor && registrado(ficha.puntos, ficha.contactos)} alCambiar={recargar} />
           <span className={`marca marca--${marca.tono}`}>{marca.texto}</span>
           {revisor && puedeEditar && (editando
             ? <Button size="small" severity="secondary" label="Volver a la ficha" onClick={() => setParametros({}, { replace: true })} />

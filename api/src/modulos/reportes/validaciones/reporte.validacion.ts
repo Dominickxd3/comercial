@@ -1,28 +1,29 @@
+import { BadRequestException } from '@nestjs/common';
+
 import { type Crudo, diaSiguiente, parseDia } from '../../../comun/validaciones/campos';
+import { parseAcotado } from '../../cartera/validaciones/cartera.validacion';
 
-export const PERIODOS = { dia: 14, semana: 12, mes: 12 } as const;
-export type Periodo = keyof typeof PERIODOS;
-export type Agrupado = 'vendedor' | 'cartera' | 'supervisor';
-/** `desde` y `hasta` limitan la tabla; `inicio` es el primer período del gráfico. Todo en medianoches de Lima. */
-export interface ConsultaReporte { periodo: Periodo; por: Agrupado; inicio: Date; desde: Date; hasta: Date }
+export type Periodo = 'dia' | 'semana' | 'mes';
+/** `hasta` no se incluye. Todo en medianoches de Lima. `vendedor` y `cartera` en null son todos. */
+export interface ConsultaReporte { periodo: Periodo; desde: Date; hasta: Date; vendedor: string | null; cartera: string | null }
 
-/** Primer día del período que contiene esa fecha. La semana empieza el lunes. */
-export function inicioDe(periodo: Periodo, fecha: Date): Date {
-  const [anio, mes, dia] = [fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate()];
-  if (periodo === 'mes') return new Date(Date.UTC(anio, mes, 1, 5));
-  return new Date(Date.UTC(anio, mes, periodo === 'semana' ? dia - (fecha.getUTCDay() + 6) % 7 : dia, 5));
-}
-export function sumar(periodo: Periodo, fecha: Date, cuantos: number): Date {
-  const [anio, mes, dia] = [fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate()];
-  return new Date(periodo === 'mes' ? Date.UTC(anio, mes + cuantos, 1, 5) : Date.UTC(anio, mes, dia + cuantos * (periodo === 'semana' ? 7 : 1), 5));
-}
+const DIA_MS = 86_400_000;
+const MAX_DIAS = 731;
 
-export function parseReporte({ periodo: pedido, por, fecha }: Crudo, ahora = new Date()): ConsultaReporte {
-  const periodo = (['dia', 'semana', 'mes'] as const).find((valor) => valor === pedido) ?? 'semana';
+/** Cada barra del gráfico es un día, una semana o un mes, según lo largo que sea lo elegido. */
+export const periodoPara = (dias: number): Periodo => (dias <= 31 ? 'dia' : dias <= 182 ? 'semana' : 'mes');
+
+/** Sin fechas, lo que va del mes. Con una sola, ese día. */
+export function parseReporte({ desde: primero, hasta: ultimo, vendedor, cartera }: Crudo, ahora = new Date()): ConsultaReporte {
   // Restar cinco horas da el día de Lima
   const hoy = new Date(ahora.getTime() - 5 * 3_600_000);
-  const actual = inicioDe(periodo, hoy);
-  const desde = inicioDe(periodo, parseDia(fecha, 'El período') ?? actual);
-  return { periodo, por: (['cartera', 'supervisor'] as const).find((valor) => valor === por) ?? 'vendedor',
-    inicio: sumar(periodo, actual, 1 - PERIODOS[periodo]), desde, hasta: periodo === 'dia' ? diaSiguiente(desde) : sumar(periodo, desde, 1) };
+  const pedido = parseDia(primero, 'La fecha inicial');
+  const fin = parseDia(ultimo, 'La fecha final');
+  const desde = pedido ?? fin ?? new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1, 5));
+  const hasta = diaSiguiente(fin ?? pedido ?? new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate(), 5)));
+  const dias = (hasta.getTime() - desde.getTime()) / DIA_MS;
+  if (dias < 1) throw new BadRequestException('La fecha final no puede ser anterior a la inicial.');
+  if (dias > MAX_DIAS) throw new BadRequestException('Elige un período de hasta dos años.');
+  const acotado = parseAcotado({ vendedor, cartera });
+  return { periodo: periodoPara(dias), desde, hasta, vendedor: acotado.vendedor, cartera: acotado.cartera };
 }

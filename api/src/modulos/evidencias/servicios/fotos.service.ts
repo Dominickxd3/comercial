@@ -5,7 +5,9 @@ import type { Persona } from '../../../comun/tipos/persona';
 import type { Contexto } from '../../auditoria/tipos/registro';
 import { CarteraService } from '../../cartera/servicios/cartera.service';
 import { puedeRevisar } from '../../cartera/utilidades/alcance';
+import { ContactosService } from '../../contactos/servicios/contactos.service';
 import { PuntosService } from '../../puntosEntrega/servicios/puntos.service';
+import { cerrado, fotosCompletas } from '../../puntosEntrega/utilidades/correccion';
 import { AnalizadorFotos, type DatosFoto, type FotoGuardada, FotosAlmacen, FotosRepositorio } from '../tipos/foto';
 import { esImagen } from '../utilidades/firma-imagen';
 import { normalizarFoto } from '../utilidades/normalizar-foto';
@@ -15,7 +17,7 @@ const NO_ES_FOTO = 'No se pudo leer la foto. Usa una imagen JPG, PNG o WebP.';
 
 @Injectable()
 export class FotosService {
-  constructor(private readonly cartera: CarteraService, private readonly puntos: PuntosService,
+  constructor(private readonly cartera: CarteraService, private readonly puntos: PuntosService, private readonly contactos: ContactosService,
     private readonly fotos: FotosRepositorio, private readonly almacen: FotosAlmacen, private readonly analizador: AnalizadorFotos) {}
 
   async listar(yo: Persona, clienteId: number): Promise<FotoGuardada[]> {
@@ -35,6 +37,10 @@ export class FotosService {
     if (previa) {
       if (previa.puntoId !== puntoId) throw new ConflictException('Esta foto ya está en otro punto.');
       return id;
+    }
+    const [puntos, contactos] = await Promise.all([this.puntos.listar(contexto.yo, clienteId), this.contactos.listar(contexto.yo, clienteId)]);
+    if (fotosCompletas(contexto.yo.rol, punto, puntos, contactos)) {
+      throw new ConflictException('Las fotos de este registro ya están guardadas. Solo se pueden cambiar cuando te pidan corregir las fotografías.');
     }
     if (punto.fotos >= MAX_POR_PUNTO) throw new ConflictException(`Cada punto admite hasta ${MAX_POR_PUNTO} fotos. Quita una para subir otra.`);
     if (!esImagen(contenido)) throw new BadRequestException(NO_ES_FOTO);
@@ -70,6 +76,7 @@ export class FotosService {
   async retirar(contexto: Contexto, id: string): Promise<void> {
     const { clienteId, puntoId, tipo, origen } = await this.foto(id);
     const punto = await this.puntos.editable(contexto.yo, clienteId, puntoId);
+    if (cerrado(contexto.yo.rol, 'fotografias', [punto])) throw new ConflictException('Esta foto ya está guardada. Solo se puede cambiar cuando te pidan corregir las fotografías.');
     if (punto.fotos <= 1 && punto.estado !== 'BORRADOR') {
       throw new ConflictException('Es la única foto de un punto confirmado. Sube otra antes de quitarla.');
     }

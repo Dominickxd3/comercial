@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { useAvisos } from '../avisos/AvisosContext';
+import { ponerControles } from './controles';
 import { FAILURE_TEXT, type GoogleMapsFailure, loadMapsLibraries, onGoogleMapsFailure } from './google-loader';
+import { pedirMapa } from './mapa-compartido';
 import { pinCliente } from './marcadores';
+import { obtenerPunto } from './ubicacion';
 
 export interface Marca { id: string; latitude: number; longitude: number; titulo: string; color: string;
   /** Margen del GPS en metros: se dibuja como un círculo. */
@@ -16,25 +20,39 @@ const ZOOM_DIRECCION = 18;
 const LIMA = { lat: -12.0464, lng: -77.0428 };
 
 /** Mapa para mirar varias marcas a la vez. Se encuadra solo cuando cambian. */
-export function MapaMarcas({ marcas, enfocada = null, alElegir, className = '' }: { marcas: Marca[]; /** El mapa se acerca a esta marca. */ enfocada?: string | null; alElegir?: (id: string) => void; className?: string }) {
+export function MapaMarcas({ marcas, enfocada = null, alElegir, conUbicacion = false, className = '' }: { marcas: Marca[]; /** El mapa se acerca a esta marca. */ enfocada?: string | null; alElegir?: (id: string) => void; /** Muestra dónde está la persona y el botón para volver ahí. */ conUbicacion?: boolean; className?: string }) {
   const caja = useRef<HTMLDivElement>(null);
   const partes = useRef<{ mapa: google.maps.Map; Marker: typeof google.maps.Marker; Circle: typeof google.maps.Circle } | null>(null);
   const [listo, setListo] = useState(false);
   const [falla, setFalla] = useState<GoogleMapsFailure | null>(null);
   const elegir = useRef(alElegir);
   elegir.current = alElegir;
+  const { error } = useAvisos();
+  const vacio = useRef(true);
+  vacio.current = marcas.length === 0;
 
   useEffect(() => {
     let activo = true;
+    let limpiar = () => {};
     const quitar = onGoogleMapsFailure(setFalla);
     loadMapsLibraries().then(({ maps, marker }) => {
       if (!activo || !caja.current) return;
-      const mapa = new maps.Map(caja.current, { center: LIMA, zoom: 11, gestureHandling: 'greedy', streetViewControl: false, fullscreenControl: true, clickableIcons: false, mapTypeControl: false });
+      const { mapa, devolver } = pedirMapa(caja.current, { center: LIMA, zoom: 11 });
+      const yo = ponerControles(mapa, { ubicar: conUbicacion, alFallar: (texto) => error(new Error(texto)) });
+      limpiar = () => { yo.quitar(); devolver(); };
+      if (conUbicacion) {
+        void obtenerPunto({ preguntar: false, esperaMs: 10_000, pronto: true, antiguedadMs: 60_000 }).then((punto) => {
+          if (!activo || 'motivo' in punto) return;
+          yo.dibujar(punto);
+          // Con clientes en el mapa, el encuadre es para ellos
+          if (vacio.current) yo.encuadrar(punto);
+        });
+      }
       partes.current = { mapa, Marker: marker.Marker, Circle: maps.Circle };
       setListo(true);
     }).catch(() => undefined);
-    return () => { activo = false; quitar(); };
-  }, []);
+    return () => { activo = false; quitar(); limpiar(); partes.current = null; setListo(false); };
+  }, [conUbicacion, error]);
 
   // Mismo contenido, mismas marcas: refrescar los datos no debe mover el mapa
   const firma = JSON.stringify(marcas);

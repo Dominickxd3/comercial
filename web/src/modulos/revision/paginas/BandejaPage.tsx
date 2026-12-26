@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { useCelular } from '../../../compartido/navegacion/useCelular';
@@ -32,11 +33,10 @@ export function BandejaPage() {
   return (
     <div className="modulo">
       <header className="modulo__titulo"><div><h1>Bandeja de revisión</h1><p>Direcciones que confirmó tu equipo. Ábrelas para aprobarlas o pedir una corrección.</p></div></header>
-      <div className="pildoras" role="group" aria-label="Situación">
-        {SITUACIONES.map(({ id, texto }) => <button key={id} type="button" className="pildora" aria-pressed={filtros.situacion === id} onClick={() => cambiar({ situacion: id, pagina: 1 })}>{texto} {datos && <b>{datos.conteos[id].toLocaleString('es-PE')}</b>}</button>)}
-      </div>
       <div className="modulo__barra">
         <Buscar valor={filtros.buscar} texto="Buscar cliente, RUC, DNI o vendedor" alBuscar={(buscar) => cambiar({ buscar, pagina: 1 })} />
+        <Elegir value={filtros.situacion} nombre="Situación" onChange={(value) => { const una = SITUACIONES.find(({ id }) => id === value); if (una) cambiar({ situacion: una.id, pagina: 1 }); }}
+          options={SITUACIONES.map(({ id, texto }) => ({ value: id, label: datos ? `${texto} (${datos.conteos[id].toLocaleString('es-PE')})` : texto }))} />
         {carteras.length > 1 && <Elegir value={filtros.cartera} nombre="Cartera" onChange={(value) => cambiar({ cartera: value, pagina: 1 })}
           options={[{ value: '', label: 'Todas las carteras' }, ...carteras.filter(({ nombre }) => nombre).map(({ codigo, nombre }) => ({ value: codigo, label: nombre }))]} />}
       </div>
@@ -51,7 +51,7 @@ export function BandejaPage() {
                 <tr key={fila.id} className="rejilla__abre fila-nueva" aria-selected={abierto === fila.clienteId} onClick={() => abrir(fila.clienteId)}>
                   <td className="rejilla__principal"><span className="rejilla__dos"><strong>{fila.cliente}</strong><small>{[fila.cartera].filter(Boolean).join(' · ')}</small></span></td>
                   <td data-titulo="Dirección"><span className="rejilla__dos"><span>{[fila.direccion, fila.distrito].filter(Boolean).join(', ')}</span>{fila.observacion && filtros.situacion !== 'APROBADO' && <small>Observación: {fila.observacion}</small>}</span></td>
-                  <td data-titulo="Registrado por">{fila.persona}</td>
+                  <td data-titulo="Registrado por">{nombreCorto(fila.persona)}</td>
                   <td data-titulo="Fotos">{fila.fotos === 0 ? <span className="marca marca--pendiente">Sin fotos</span> : cuenta(fila.fotos, 'foto', 'fotos')}</td>
                   <td data-titulo="Fecha">{fechaHora(fila.modificado)}</td>
                   <td className="rejilla__abrir"><button type="button" aria-label={`Revisar ${fila.cliente}`}><i className="pi pi-chevron-right" aria-hidden="true" /></button></td>

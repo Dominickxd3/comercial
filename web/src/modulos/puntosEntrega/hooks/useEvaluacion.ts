@@ -8,7 +8,7 @@ import type { DireccionCercana } from '../utilidades/direccion-cercana';
 import type { Lugar } from '../utilidades/lugar-google';
 import { lugarOficial } from '../utilidades/lugares-peru';
 
-const ESPERA_MS = 700;
+const ESPERA_MS = 300;
 
 /**
  * Compara el marcador con la dirección. Al moverlo pregunta a Google qué calle hay ahí (una consulta cada vez

@@ -6,10 +6,14 @@ import { type Columna, libroExcel, TIPO_XLSX } from '../../../comun/excel/libro'
 import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
 import type { Crudo } from '../../../comun/validaciones/campos';
 import { Origen, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
+import { EquipoSql } from '../repositorios/equipo.sql';
 import { type FilaReporte, ReportesSql } from '../repositorios/reportes.sql';
+import { mejores } from '../utilidades/mejores';
 import { parseReporte } from '../validaciones/reporte.validacion';
 
-const TITULO = { vendedor: 'Persona', cartera: 'Cartera', supervisor: 'Supervisor' };
+/** Medianoche de Lima → «2026-12-26». */
+const dia = (fecha: Date): string => fecha.toISOString().slice(0, 10);
+const ultimoDia = (hasta: Date): string => dia(new Date(hasta.getTime() - 86_400_000));
 const COLUMNAS: Columna<FilaReporte>[] = [
   ['Clientes trabajados', 18, (f) => f.clientes], ['Ubicaciones', 14, (f) => f.ubicaciones], ['Fotografías', 14, (f) => f.fotos], ['Contactos', 12, (f) => f.contactos],
   ['Clasificaciones', 15, (f) => f.clasificaciones], ['Aprobados', 12, (f) => f.aprobados], ['Observados', 12, (f) => f.observados],
@@ -19,13 +23,26 @@ const COLUMNAS: Columna<FilaReporte>[] = [
 @SoloRoles('SUPERVISOR', 'ADMIN')
 @Controller('reportes')
 export class ReportesController {
-  constructor(private readonly reportes: ReportesSql) {}
+  constructor(private readonly reportes: ReportesSql, private readonly equipo: EquipoSql) {}
+
+  @Get('equipo')
+  @ApiOperation({ summary: 'Los cinco vendedores con más cartera completada entre dos fechas, y el avance de todo el equipo' })
+  async avanceEquipo(@Yo() yo: Persona, @Query() query: Crudo) {
+    const { desde, hasta } = parseReporte(query);
+    const { equipo, vendedores } = await this.equipo.avance(yo, desde, hasta);
+    return { equipo, conAcceso: vendedores.length, vendedores: mejores(vendedores, 5) };
+  }
+
+  @Get('reciente')
+  @SoloRoles('VENDEDOR', 'DISTRIBUCION', 'SUPERVISOR', 'ADMIN')
+  @ApiOperation({ summary: 'Los últimos cambios en los clientes que alcanza la persona; el vendedor y distribución, solo los propios' })
+  async reciente(@Yo() yo: Persona) { return { movimientos: await this.equipo.reciente(yo, 100) }; }
 
   @Get('avance')
-  @ApiOperation({ summary: 'Avance por día, semana o mes, por vendedor, cartera o supervisor' })
+  @ApiOperation({ summary: 'Avance por persona entre dos fechas, de un supervisor o una cartera si se indican' })
   async avance(@Yo() yo: Persona, @Query() query: Crudo) {
     const consulta = parseReporte(query);
-    return { desde: consulta.desde, hasta: consulta.hasta, inicio: consulta.inicio, ...await this.reportes.avance(yo, consulta) };
+    return { desde: dia(consulta.desde), hasta: ultimoDia(consulta.hasta), periodo: consulta.periodo, ...await this.reportes.avance(yo, consulta) };
   }
 
   @Get('avance/excel')
@@ -35,7 +52,7 @@ export class ReportesController {
   async excel(@Yo() yo: Persona, @Query() query: Crudo, @Origen() origen: OrigenPeticion) {
     const consulta = parseReporte(query);
     const { filas } = await this.reportes.avance(yo, consulta);
-    await this.reportes.anotarExportacion(yo, `Reporte de avance por ${consulta.por}: ${filas.length} filas`, origen);
-    return new StreamableFile(await libroExcel('Avance', [[TITULO[consulta.por], 40, (f) => f.nombre], ...COLUMNAS], filas), { type: TIPO_XLSX });
+    await this.reportes.anotarExportacion(yo, `Reporte de avance del ${dia(consulta.desde)} al ${ultimoDia(consulta.hasta)}: ${filas.length} filas`, origen);
+    return new StreamableFile(await libroExcel('Avance', [['Persona', 40, (f) => f.nombre], ...COLUMNAS], filas), { type: TIPO_XLSX });
   }
 }

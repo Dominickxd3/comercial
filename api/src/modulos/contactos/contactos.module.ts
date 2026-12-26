@@ -12,5 +12,6 @@ import { ContactosRepositorio } from './tipos/contacto';
   imports: [CarteraModule, PuntosEntregaModule, AuditoriaModule],
   controllers: [ContactosController],
   providers: [ContactosService, { provide: ContactosRepositorio, useClass: ContactosSql }],
+  exports: [ContactosService],
 })
 export class ContactosModule {}

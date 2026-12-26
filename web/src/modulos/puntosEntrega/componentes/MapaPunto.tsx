@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { useAvisos } from '../../../compartido/avisos/AvisosContext';
+import { MARGEN_UTIL_M, ponerControles } from '../../../compartido/mapas/controles';
 import { FAILURE_TEXT, type GoogleMapsFailure, loadMapsLibraries, onGoogleMapsFailure } from '../../../compartido/mapas/google-loader';
-import { pinGoogle, puntoAzul } from '../../../compartido/mapas/marcadores';
+import { pedirMapa } from '../../../compartido/mapas/mapa-compartido';
+import { pinGoogle } from '../../../compartido/mapas/marcadores';
 import { obtenerPunto } from '../../../compartido/mapas/ubicacion';
 
 export interface Coordenadas { latitude: number; longitude: number }
 const LIMA = { lat: -12.0464, lng: -77.0428 };
 const ZOOM_PUNTO = 18;
-/** Con un margen mayor (una PC sin GPS) el punto azul engañaría. */
-const MARGEN_UTIL_M = 1_000;
 
 interface Props {
   punto: Coordenadas | null; centro: Coordenadas | null;
@@ -28,6 +29,7 @@ export function MapaPunto({ punto, centro, etiqueta, centrado = 0, alMover }: Pr
   const [falla, setFalla] = useState<GoogleMapsFailure | null>(null);
   const mover = useRef(alMover);
   mover.current = alMover;
+  const { error } = useAvisos();
   const fijo = !alMover;
   const inicial = useRef(punto ?? centro);
   // Si la persona movió el marcador, el mapa no debe saltar
@@ -35,16 +37,16 @@ export function MapaPunto({ punto, centro, etiqueta, centrado = 0, alMover }: Pr
 
   useEffect(() => {
     let activo = true;
+    let limpiar = () => {};
     const quitar = onGoogleMapsFailure(setFalla);
-    loadMapsLibraries().then(({ maps, marker }) => {
+    loadMapsLibraries().then(({ marker }) => {
       if (!activo || !caja.current) return;
       const inicio = inicial.current;
-      const mapa = new maps.Map(caja.current, {
+      const { mapa, devolver } = pedirMapa(caja.current, {
         center: inicio ? { lat: inicio.latitude, lng: inicio.longitude } : LIMA, zoom: inicio ? ZOOM_PUNTO : 11,
-        // Se arrastra y se acerca con la rueda o un dedo, igual que en Distribución
-        gestureHandling: 'greedy', zoomControl: true, streetViewControl: false, fullscreenControl: true, clickableIcons: false,
         mapTypeControl: true, mapTypeControlOptions: { mapTypeIds: ['roadmap', 'hybrid'] },
       });
+      const miUbicacion = ponerControles(mapa, { ubicar: !fijo, alFallar: (texto) => error(new Error(texto)) });
       const marcador = new marker.Marker({ map: mapa, icon: pinGoogle(), zIndex: 2, draggable: !fijo, visible: false, title: fijo ? 'Punto de entrega' : 'Punto de entrega: arrástralo al lugar exacto' });
       const avisar = (lugar: google.maps.LatLng | null | undefined) => {
         if (!lugar) return;
@@ -52,22 +54,22 @@ export function MapaPunto({ punto, centro, etiqueta, centrado = 0, alMover }: Pr
         propio.current = nuevo;
         mover.current?.(nuevo);
       };
+      let toque: google.maps.MapsEventListener | null = null;
+      limpiar = () => { toque?.remove(); marcador.setMap(null); miUbicacion.quitar(); devolver(); };
       if (!fijo) {
         marcador.addListener('dragend', () => avisar(marcador.getPosition()));
-        mapa.addListener('click', (event: google.maps.MapMouseEvent) => avisar(event.latLng));
+        toque = mapa.addListener('click', (event: google.maps.MapMouseEvent) => avisar(event.latLng));
         // Dónde está quien registra. No vuelve a pedir permiso ni sigue a la persona: se lee una vez
         void obtenerPunto({ preguntar: false, esperaMs: 8_000 }).then((yo) => {
-          if (!activo || 'motivo' in yo || (yo.accuracy ?? Infinity) > MARGEN_UTIL_M) return;
-          const position = { lat: yo.latitude, lng: yo.longitude };
-          new marker.Marker({ map: mapa, position, icon: puntoAzul(), zIndex: 1, clickable: false, title: 'Estás aquí' });
-          new maps.Circle({ map: mapa, center: position, radius: yo.accuracy ?? 0, clickable: false, fillColor: '#4285f4', fillOpacity: 0.12, strokeColor: '#4285f4', strokeOpacity: 0.3, strokeWeight: 1 });
+          // Un lugar impreciso engañaría a quien marca el punto
+          if (activo && !('motivo' in yo) && yo.accuracy <= MARGEN_UTIL_M) miUbicacion.dibujar(yo);
         });
       }
       partes.current = { mapa, marcador };
       setListo(true);
     }).catch(() => undefined);
-    return () => { activo = false; quitar(); };
-  }, [fijo]);
+    return () => { activo = false; quitar(); limpiar(); partes.current = null; setListo(false); };
+  }, [fijo, error]);
 
   useEffect(() => {
     if (!listo || !partes.current) return;

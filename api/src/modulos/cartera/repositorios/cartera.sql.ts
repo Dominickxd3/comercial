@@ -4,7 +4,7 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { OrigenPeticion, Persona, Rol } from '../../../comun/tipos/persona';
 import { type Acotado, CarteraRepositorio, SIN_CARTERA, type ConsultaCartera, type FilaExcel, type FiltroCartera } from '../tipos/cartera';
-import { alcance, enCartera } from '../utilidades/alcance';
+import { alcance, deVendedor, enCartera } from '../utilidades/alcance';
 
 const POR_PAGINA = 50;
 
@@ -28,10 +28,6 @@ const FILTRO: Record<Exclude<FiltroCartera, 'duplicados'>, string> = {
 /** Mismo documento que otro cliente que la persona también puede ver. Solo se señala: aquí no se fusiona nada. */
 const duplicado = (rol: Rol): string => `v.ruc LIKE '%[^0]%' AND LEN(v.ruc) >= 8 AND EXISTS (
   SELECT 1 FROM dbo.ClientesERP d WHERE d.ruc = v.ruc AND d.activo = 1 AND d.id_cliente <> v.id_cliente AND ${alcance(rol, 'd')})`;
-/** Las que le marcó el ERP, o las que se le dieron en el portal. */
-const DE_VENDEDOR = `(EXISTS (SELECT 1 FROM dbo.UsuariosERPCarteras w WHERE w.cuenta = @vendedor AND w.cod_cartera = v.cod_vendedor)
-  OR EXISTS (SELECT 1 FROM dbo.UsuarioCarteras w INNER JOIN dbo.Usuarios u ON u.id_usuario = w.id_usuario
-    WHERE u.cuenta = @vendedor AND w.hasta_utc IS NULL AND w.cod_cartera = v.cod_vendedor))`;
 const DE_TIPO = '(@tipo IS NULL OR v.tipo = @tipo)';
 
 @Injectable()
@@ -77,9 +73,10 @@ export class CarteraSql extends CarteraRepositorio {
       FROM dbo.vw_ClientesCartera v INNER JOIN dbo.PuntosEntrega q ON q.id_cliente = v.id_cliente AND q.activo = 1 AND q.estado = 'CONFIRMADO'
       WHERE ${donde};
       SELECT COUNT(*) AS duplicados FROM dbo.vw_ClientesCartera v WHERE ${donde} AND ${duplicado(yo.rol)};
-      SELECT MAX(fin_utc) AS sincronizado FROM dbo.Sincronizaciones WHERE estado = 'CORRECTA';`) as unknown as { recordsets: object[][] };
-    const [[conteos], [validar], [repetidos], [copia]] = recordsets;
-    return { conteos: { ...conteos, ...validar, ...repetidos }, ...copia };
+      SELECT MAX(fin_utc) AS sincronizado FROM dbo.Sincronizaciones WHERE estado = 'CORRECTA';
+      SELECT v.tipo, COUNT(*) AS clientes FROM dbo.vw_ClientesCartera v WHERE ${donde} GROUP BY v.tipo;`) as unknown as { recordsets: object[][] };
+    const [[conteos], [validar], [repetidos], [copia], tipos] = recordsets;
+    return { conteos: { ...conteos, ...validar, ...repetidos }, ...copia, tipos };
   }
 
   async supervisores(yo: Persona): Promise<{ codigo: string; nombre: string }[]> {
@@ -117,7 +114,7 @@ export class CarteraSql extends CarteraRepositorio {
     const palabras = (texto.match(/\d{6,}[=*/.+-](?=\s|$)|[\p{L}\p{N}]+/gu) ?? []).slice(0, 6);
     return [
       alcance(yo.rol, 'v'), enCartera(cartera, 'v'), DE_TIPO, '(@supervisor IS NULL OR v.cod_supervisor = @supervisor)',
-      '(@principal IS NULL OR v.id_principal = @principal)', vendedor === null ? '1 = 1' : DE_VENDEDOR,
+      '(@principal IS NULL OR v.id_principal = @principal)', vendedor === null ? '1 = 1' : deVendedor('v'),
       filtro === 'duplicados' ? duplicado(yo.rol) : FILTRO[filtro],
       ...palabras.map((palabra, i) => {
         peticion.input(`palabra${i}`, sql.NVarChar(110), `%${palabra}%`);

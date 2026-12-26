@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
@@ -36,7 +36,10 @@ export class FotosSql extends FotosRepositorio {
       .input('bytes', sql.Int, foto.bytes).input('sha', sql.Char(64), foto.sha256);
     await this.cambios.ejecutar(peticion, `
       INSERT INTO dbo.Fotos (id_foto, id_punto, tipo, origen, tamano_bytes, sha256, subida_por)
-      VALUES (@foto, @punto, @tipo, @origen, @bytes, @sha, @yo);${anotar({ punto: '@punto', foto: '@foto' })}`);
+      VALUES (@foto, @punto, @tipo, @origen, @bytes, @sha, @yo);${anotar({ punto: '@punto', foto: '@foto' })}`).catch((error: unknown) => {
+      if (error instanceof Error && error.message.includes('CK_Fotos_Tipo')) throw new ConflictException('Todavía no se puede guardar la «Foto del cliente»: falta ejecutar el script 013 en la base. Elige otro tipo o avisa a Sistemas.');
+      throw error;
+    });
   }
 
   async anotarRechazo({ yo, origen }: Contexto, detalle: string): Promise<void> {

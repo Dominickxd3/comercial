@@ -29,6 +29,8 @@ export default () => {
       encrypt: logico(process.env.DB_ENCRYPT, false),
       trustServerCertificate: logico(process.env.DB_TRUST_SERVER_CERTIFICATE, true),
     },
+    // Sin él, los clientes se actualizan solo con la tarea de cada 5 minutos
+    erp: { servidorEnlazado: process.env.ERP_SERVIDOR_ENLAZADO?.trim() || '' },
     fotosDir: process.env.FOTOS_DIR?.trim() || '',
   };
 };

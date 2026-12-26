@@ -1,25 +1,30 @@
+import { nombreCorto, nombreEntre } from '../../../compartido/formato/nombre';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta } from '../../../compartido/formato/fechas';
 import { consulta, useFiltros } from '../../../compartido/navegacion/useFiltros';
+import { CampoPeriodo } from '../../../compartido/formulario/CampoPeriodo';
+import { Barras } from '../../../compartido/plantilla/Barras';
 import { BotonExcel } from '../../../compartido/plantilla/BotonExcel';
+import { Elegir } from '../../../compartido/plantilla/Elegir';
 import { Cargando, ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
-import { type Periodo, periodos, titulo } from '../utilidades/periodos';
-import './reportes.scss';
+import { useSesion } from '../../acceso/contexto/SesionContext';
+import type { Cartera, Vendedor } from '../../cartera/tipos/cliente';
+import { atajos, barrasDe, esteMes, type Periodo, type Rango, rangoDe, tituloBarra, tituloRango } from '../utilidades/periodos';
 
 type Medida = 'clientes' | 'ubicaciones' | 'fotos' | 'contactos' | 'clasificaciones' | 'aprobados' | 'observados';
 type Fila = Record<Medida, number> & { clave: string; nombre: string };
-interface Reporte { desde: string; inicio: string; serie: { inicio: string; clientes: number; aprobados: number }[]; filas: Fila[] }
+interface Reporte extends Rango { periodo: Periodo; serie: { inicio: string; clientes: number; aprobados: number }[]; filas: Fila[] }
 const MEDIDAS: [Medida, string][] = [['clientes', 'Clientes trabajados'], ['ubicaciones', 'Ubicaciones'], ['fotos', 'Fotografías'], ['contactos', 'Contactos'], ['clasificaciones', 'Clasificaciones'], ['aprobados', 'Aprobados'], ['observados', 'Observados']];
-const PERIODO: [Periodo, string][] = [['dia', 'Diario'], ['semana', 'Semanal'], ['mes', 'Mensual']];
-const POR: ['vendedor' | 'cartera' | 'supervisor', string][] = [['vendedor', 'Vendedor'], ['cartera', 'Cartera'], ['supervisor', 'Supervisor']];
+const PERIODO: Record<Periodo, string> = { dia: 'día', semana: 'semana', mes: 'mes' };
 
 export function ReportesPage() {
-  const [filtros, cambiar] = useFiltros<{ periodo: Periodo; por: typeof POR[number][0]; fecha: string }>({ periodo: 'semana', por: 'vendedor', fecha: '' });
-  const pedido = consulta(filtros);
+  const { usuario } = useSesion();
+  const [{ desde, hasta, vendedor, cartera }, cambiar] = useFiltros({ ...esteMes(), vendedor: '', cartera: '' });
+  const pedido = consulta({ desde, hasta, vendedor, cartera });
+  const carteras = useDatos<{ carteras: Cartera[] }>('/carteras').datos?.carteras ?? [];
+  const vendedores = useDatos<{ vendedores: Vendedor[] }>(usuario?.rol === 'ADMIN' ? '/administracion/vendedores' : null).datos?.vendedores ?? [];
   const { datos, error, recargar } = useDatos<Reporte>(`/reportes/avance?${pedido}`);
-  const barras = datos ? periodos(filtros.periodo, datos.inicio).map((inicio) => ({ inicio, clientes: 0, aprobados: 0, ...datos.serie.find((uno) => uno.inicio === inicio) })) : [];
-  const maximo = Math.max(1, ...barras.map(({ clientes }) => clientes));
-  const elegido = datos?.desde.slice(0, 10);
+  const barras = datos ? barrasDe(datos.periodo, datos).map((inicio) => ({ inicio, clientes: 0, aprobados: 0, ...datos.serie.find((uno) => uno.inicio === inicio) })) : [];
 
   return (
     <div className="modulo">
@@ -28,32 +33,26 @@ export function ReportesPage() {
         <BotonExcel ruta={`/reportes/avance/excel?${pedido}`} nombre="avance.xlsx" />
       </header>
       <div className="modulo__barra">
-        <div className="pildoras" role="group" aria-label="Período">{PERIODO.map(([id, texto]) => <button key={id} type="button" className="pildora" aria-pressed={filtros.periodo === id} onClick={() => cambiar({ periodo: id, fecha: '' })}>{texto}</button>)}</div>
-        <span className="reporte__separa" aria-hidden="true" />
-        <div className="pildoras" role="group" aria-label="Agrupar por">{POR.map(([id, texto]) => <button key={id} type="button" className="pildora" aria-pressed={filtros.por === id} onClick={() => cambiar({ por: id })}>{texto}</button>)}</div>
+        <CampoPeriodo value={{ desde, hasta }} atajos={atajos()} onChange={cambiar} />
+        {vendedores.length > 0 && <Elegir value={vendedor} nombre="Supervisor" onChange={(value) => cambiar({ vendedor: value })}
+          options={[{ value: '', label: 'Todos los supervisores' }, ...vendedores.map(({ cuenta: quien, nombre }) => ({ value: quien, label: nombreEntre(nombre, vendedores) }))]} />}
+        {carteras.length > 1 && <Elegir value={cartera} nombre="Cartera" onChange={(value) => cambiar({ cartera: value })}
+          options={[{ value: '', label: 'Todas las carteras' }, ...carteras.filter(({ nombre }) => nombre).map(({ codigo, nombre }) => ({ value: codigo, label: nombre }))]} />}
       </div>
       {!datos ? error ? <ErrorCarga texto={error} reintentar={recargar} /> : <Cargando /> : (
         <>
+          {barras.length > 1 && <section className="seccion">
+            <h2>Clientes trabajados por {PERIODO[datos.periodo]}</h2>
+            <Barras alTocar={(inicio) => cambiar(rangoDe(datos.periodo, inicio, datos))} barras={barras.map(({ inicio, clientes, aprobados }) => ({ clave: inicio, valor: clientes, titulo: tituloBarra(datos.periodo, inicio),
+              detalle: `${tituloRango(rangoDe(datos.periodo, inicio, datos))}: ${cuenta(clientes, 'cliente trabajado', 'clientes trabajados')}, ${cuenta(aprobados, 'aprobado', 'aprobados')}` }))} />
+            <p className="modulo__nota">Toca una barra para ver solo {datos.periodo === 'semana' ? 'esa semana' : `ese ${PERIODO[datos.periodo]}`}. Para volver, usa el calendario.</p>
+          </section>}
           <section className="seccion">
-            <h2>Clientes trabajados por {filtros.periodo === 'dia' ? 'día' : filtros.periodo}</h2>
-            <div className="barras">
-              {barras.map(({ inicio, clientes, aprobados }) => {
-                const texto = `${titulo(filtros.periodo, inicio)}: ${cuenta(clientes, 'cliente trabajado', 'clientes trabajados')}, ${cuenta(aprobados, 'aprobado', 'aprobados')}`;
-                return (
-                  <button key={inicio} type="button" className="barras__una" aria-pressed={inicio === elegido} aria-label={texto} data-detalle={texto} onClick={() => cambiar({ fecha: inicio })}>
-                    <b>{clientes > 0 ? clientes.toLocaleString('es-PE') : ''}</b><span style={{ height: `${(clientes / maximo) * 100}%` }} /><small>{titulo(filtros.periodo, inicio, true)}</small>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="modulo__nota">Toca una barra para ver el detalle de ese período.</p>
-          </section>
-          <section className="seccion">
-            <h2>{titulo(filtros.periodo, elegido!)}</h2>
+            <h2>{tituloRango(datos)}</h2>
             {datos.filas.length === 0 ? <Vacio icono="pi-chart-line" titulo="Sin actividad en este período" /> : (
               <table className="rejilla">
-                <thead><tr><th>{POR.find(([id]) => id === filtros.por)![1]}</th>{MEDIDAS.map(([id, texto]) => <th key={id} className="rejilla__numero">{texto}</th>)}</tr></thead>
-                <tbody>{datos.filas.map((fila) => <tr key={fila.clave}><td className="rejilla__principal"><strong>{fila.nombre}</strong></td>{MEDIDAS.map(([id, texto]) => <td key={id} data-titulo={texto} className="rejilla__numero">{fila[id].toLocaleString('es-PE')}</td>)}</tr>)}</tbody>
+                <thead><tr><th>Persona</th>{MEDIDAS.map(([id, texto]) => <th key={id} className="rejilla__numero">{texto}</th>)}</tr></thead>
+                <tbody>{datos.filas.map((fila) => <tr key={fila.clave}><td className="rejilla__principal"><strong title={fila.nombre}>{nombreCorto(fila.nombre)}</strong></td>{MEDIDAS.map(([id, texto]) => <td key={id} data-titulo={texto} className="rejilla__numero">{fila[id].toLocaleString('es-PE')}</td>)}</tr>)}</tbody>
               </table>
             )}
             <p className="modulo__nota">Aprobados y observados cuentan para quien registró la dirección, no para quien la revisó.</p>

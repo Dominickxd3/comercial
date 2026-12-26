@@ -15,5 +15,9 @@ test('muestra solo lo que cambió, con el valor anterior', () => {
 
 test('dice cuánto se movió el marcador y no falla con datos dañados', () => {
   assert.match(diferenciasDe({ operacion: 'MODIFICAR', anteriores: 'x', nuevos: null, latAntes: -12, lonAntes: -77, latNueva: -12.001, lonNueva: -77 })[0]!.despues!, /111 m/);
-  assert.deepEqual(diferenciasDe({ ...lugar, operacion: 'RETIRAR', anteriores: '{"nombre":"A"}', nuevos: null }), []);
+});
+
+test('de un dato retirado muestra lo que tenía, sin lo que es solo de la auditoría', () => {
+  assert.deepEqual(diferenciasDe({ ...lugar, operacion: 'RETIRAR', anteriores: '{"nombre":"Ana","telefono":"999888777","correo":null,"estado":"BORRADOR"}', nuevos: null }),
+    [{ campo: 'Nombre', antes: 'Ana', despues: null }, { campo: 'Teléfono', antes: '999888777', despues: null }]);
 });

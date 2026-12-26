@@ -39,6 +39,15 @@ function resultado(place: google.maps.places.Place, nombre?: string): PlaceResul
 export async function searchPlaces(query: string): Promise<Sugerencia[]> {
   const text = query.trim();
   if (text.length < 3) return [];
+  const clave = text.toLocaleLowerCase('es');
+  const hallados = buscados.get(clave) ?? await consultar(text);
+  buscados.set(clave, hallados);
+  return hallados;
+}
+/** Repetir la misma búsqueda no vuelve a gastar la cuota. Dura hasta recargar la página. */
+const buscados = new Map<string, Sugerencia[]>();
+
+async function consultar(text: string): Promise<Sugerencia[]> {
   const { Place, AutocompleteSuggestion, AutocompleteSessionToken } = await loadPlacesLibrary();
   const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
     input: text, includedRegionCodes: ['pe'], locationBias: LIMA_BIAS, language: 'es', region: 'pe', sessionToken: new AutocompleteSessionToken(),

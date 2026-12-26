@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { fechaHora } from '../../../compartido/formato/fechas';
 import { type Actividad, describir, sinUbicacion } from '../utilidades/eventos';
 import { DetalleActividad } from './DetalleActividad';
@@ -19,7 +20,7 @@ export function TablaActividad({ filas, alFiltrarCliente }: { filas: Actividad[]
             return (
               <tr key={fila.id} className="rejilla__abre fila-nueva" aria-selected={abierta?.id === fila.id} onClick={() => setAbierta(fila)}>
                 <td data-titulo="Hora" className="actividad__hora">{fechaHora(fila.fecha)}</td>
-                <td className="rejilla__principal"><span className="rejilla__dos"><strong>{fila.persona ?? fila.cuenta ?? 'Desconocido'}</strong><small>{fila.cliente ?? fila.detalle ?? fila.cuenta}</small></span></td>
+                <td className="rejilla__principal"><span className="rejilla__dos"><strong title={fila.persona ?? undefined}>{nombreCorto(fila.persona ?? fila.cuenta ?? 'Desconocido')}</strong><small>{fila.cliente ?? fila.detalle ?? fila.cuenta}</small></span></td>
                 <td data-titulo="Evento"><span className={`marca marca--${tono}`}>{texto}</span></td>
                 <td data-titulo="Ubicación">{!motivo ? <span className="actividad__gps"><i className="pi pi-map-marker" aria-hidden="true" /> GPS registrado</span> : <span className="actividad__sin">{fila.gps || fila.evento.startsWith('INGRESO') ? 'No compartida' : '—'}</span>}</td>
                 <td className="rejilla__abrir"><button type="button" aria-label={`Ver el detalle: ${texto}, ${fila.persona ?? fila.cuenta ?? ''}`}><i className="pi pi-chevron-right" aria-hidden="true" /></button></td>

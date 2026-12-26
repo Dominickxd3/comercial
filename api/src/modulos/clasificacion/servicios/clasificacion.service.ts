@@ -3,13 +3,16 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import type { Persona } from '../../../comun/tipos/persona';
 import type { Contexto } from '../../auditoria/tipos/registro';
 import { CarteraService } from '../../cartera/servicios/cartera.service';
+import { ContactosService } from '../../contactos/servicios/contactos.service';
+import { PuntosService } from '../../puntosEntrega/servicios/puntos.service';
 import { type Cambio, type Clasificacion, ClasificacionRepositorio } from '../tipos/clasificacion';
-import { impedimento } from '../utilidades/regla-clasificacion';
+import { clasificacionCerrada, impedimento } from '../utilidades/regla-clasificacion';
 
 /** Directo, tercero o principal. El ERP da el valor inicial; lo que se elige aquí manda y no se escribe en el ERP. */
 @Injectable()
 export class ClasificacionService {
-  constructor(private readonly cartera: CarteraService, private readonly datos: ClasificacionRepositorio) {}
+  constructor(private readonly cartera: CarteraService, private readonly puntos: PuntosService, private readonly contactos: ContactosService,
+    private readonly datos: ClasificacionRepositorio) {}
 
   async de(yo: Persona, clienteId: number): Promise<Clasificacion> {
     await this.cartera.exigir(yo, clienteId);
@@ -20,7 +23,10 @@ export class ClasificacionService {
 
   async cambiar(contexto: Contexto, clienteId: number, cambio: Cambio): Promise<void> {
     await this.cartera.exigirEdicion(contexto.yo, clienteId);
-    const antes = await this.datos.de(contexto.yo, clienteId);
+    const [antes, puntos, contactos] = await Promise.all([this.datos.de(contexto.yo, clienteId), this.puntos.listar(contexto.yo, clienteId), this.contactos.listar(contexto.yo, clienteId)]);
+    if (clasificacionCerrada(contexto.yo.rol, antes, puntos, contactos.length)) {
+      throw new ConflictException('La clasificación ya está guardada. Si hay que cambiarla, pídeselo a tu supervisor.');
+    }
     const principal = cambio.principalId === null ? null : await this.cartera.exigir(contexto.yo, cambio.principalId) as { nombre: string; tipo: string };
     const motivo = impedimento(clienteId, cambio, antes, principal?.tipo ?? null);
     if (motivo) throw new ConflictException(motivo);

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
 import type { Contacto, Punto } from '../../cartera/tipos/cliente';
+import { mediosDe } from '../utilidades/medios-contacto';
 import './contactos.scss';
 
-export function ListaContactos({ contactos, puntos, acciones }: { contactos: Contacto[]; puntos: Punto[]; acciones?: (contacto: Contacto) => ReactNode }) {
+export function ListaContactos({ contactos, puntos, acciones }: { contactos: Contacto[]; puntos: Punto[]; acciones: (contacto: Contacto) => ReactNode }) {
   return (
     <ul className="contactos">
       {contactos.map((contacto) => (
@@ -12,16 +13,12 @@ export function ListaContactos({ contactos, puntos, acciones }: { contactos: Con
             <strong>{contacto.nombre}</strong>
             <small>{[contacto.cargo, puntos.length > 1 && puntos.find(({ id }) => id === contacto.puntoId)?.nombre].filter(Boolean).join(' · ')}</small>
             <p>
-              {contacto.telefono && <a href={`tel:${contacto.telefono}`}><i className="pi pi-phone" aria-hidden="true" /> {contacto.telefono}</a>}
-              {contacto.whatsapp && (
-                <a href={`https://wa.me/${contacto.whatsapp.replace(/\D/g, '').replace(/^(9\d{8})$/, '51$1')}`} target="_blank" rel="noreferrer">
-                  <i className="pi pi-whatsapp" aria-hidden="true" /> {contacto.whatsapp}
-                </a>
-              )}
-              {contacto.correo && <a href={`mailto:${contacto.correo}`}><i className="pi pi-envelope" aria-hidden="true" /> {contacto.correo}</a>}
+              {mediosDe(contacto).map(({ nombre, icono, texto, href, externo }) => (
+                <a key={nombre} href={href} {...(externo && { target: '_blank', rel: 'noreferrer' })}><i className={`pi ${icono}`} role="img" aria-label={nombre} /> {texto}</a>
+              ))}
             </p>
           </div>
-          {acciones && <div className="contactos__acciones">{acciones(contacto)}</div>}
+          <div className="contactos__acciones">{acciones(contacto)}</div>
         </li>
       ))}
     </ul>

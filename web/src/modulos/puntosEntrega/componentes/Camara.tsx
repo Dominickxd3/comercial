@@ -4,6 +4,7 @@ import { Message } from 'primereact/message';
 
 import { VentanaFlotante } from '../../../compartido/plantilla/VentanaFlotante';
 import { motivoCamara } from '../utilidades/camara';
+import { FOTO_VACIA, lienzoVacio } from '../utilidades/foto-vacia';
 
 interface Toma { archivo: File; url: string }
 
@@ -55,6 +56,7 @@ export function Camara({ titulo, alCerrar, alUsar }: { titulo: string; alCerrar:
     lienzo.width = origen.videoWidth;
     lienzo.height = origen.videoHeight;
     lienzo.getContext('2d')!.drawImage(origen, 0, 0);
+    if (lienzoVacio(lienzo)) { setFalla(FOTO_VACIA); return; }
     lienzo.toBlob((foto) => {
       if (!foto) { setFalla(motivoCamara('')); return; }
       setToma({ archivo: new File([foto], 'camara.jpg', { type: 'image/jpeg' }), url: URL.createObjectURL(foto) });

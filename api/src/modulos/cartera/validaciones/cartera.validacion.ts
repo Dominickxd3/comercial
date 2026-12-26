@@ -11,7 +11,7 @@ export function parseCodigoCartera(valor: unknown): string | null {
 }
 
 export function parseAcotado({ cartera, tipo, supervisor, vendedor, principal }: Crudo): Acotado {
-  if (tipo !== undefined && tipo !== '' && !TIPOS.includes(tipo as TipoCliente)) throw new BadRequestException('La clasificación no es válida.');
+  if (tipo !== undefined && tipo !== '' && tipo !== 'OTRO' && !TIPOS.includes(tipo as TipoCliente)) throw new BadRequestException('La clasificación no es válida.');
   if (vendedor !== undefined && (typeof vendedor !== 'string' || vendedor.length > 150)) throw new BadRequestException('El vendedor no es válido.');
   return {
     cartera: parseCodigoCartera(cartera), tipo: (tipo as TipoCliente) || null, supervisor: parseCodigoCartera(supervisor),

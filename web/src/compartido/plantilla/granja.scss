@@ -1,0 +1,40 @@
+@use '../../estilos/tokens' as *;
+
+// Tonos suaves: el fondo acompaña y los animales resaltan.
+// Las medidas son partes del panel (cqw, cqh): así entra todo, sea alto o bajo
+.granja {
+  --horizonte: 60%;
+  position: absolute; inset: 0; overflow: hidden; background: #dcecf5; container-type: size;
+
+  > * { position: absolute; }
+  @media (max-width: 899px) { --horizonte: 54%; }
+}
+.granja__sol { top: 8%; left: 7%; width: min(15cqw, 26cqh); aspect-ratio: 1; border-radius: 50%; background: #fbe3a1; }
+.granja__nube {
+  fill: $surface;
+
+  &--1 { top: 10%; left: 54%; width: min(24cqw, 38cqh); }
+  &--2 { top: 27%; left: 27%; width: min(17cqw, 28cqh); }
+  @media (max-width: 899px) { &--1 { top: 5%; left: 53%; } &--2 { top: 14%; left: 25%; } }
+}
+.granja__loma {
+  right: 0; bottom: 0; left: 0; width: 100%;
+
+  &--lejos { height: calc(100% - var(--horizonte) + 10%); fill: #cfe3b8; }
+  &--campo { height: calc(100% - var(--horizonte) + 1%); fill: #b9d69c; }
+  &--prado { height: calc(100% - var(--horizonte) - 11%); fill: #a3c882; }
+}
+.granja__establo { right: 4%; bottom: calc(100% - var(--horizonte) - 5%); width: min(36cqw, 54cqh); }
+.granja__silo { fill: #c3ccd4; }
+.granja__pared { fill: #c4545a; }
+.granja__techo { fill: none; stroke: #7d4a45; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.granja__puerta { fill: none; stroke: $surface; stroke-width: 5; stroke-linejoin: round; }
+// Dos tablas y un poste cada cierto tramo
+.granja__cerco {
+  --tabla: max(3px, 1cqh);
+  top: calc(var(--horizonte) + 3%); right: 0; left: 0; height: 11cqh;
+  background:
+    linear-gradient($surface, $surface) 0 25% / 100% var(--tabla) no-repeat,
+    linear-gradient($surface, $surface) 0 65% / 100% var(--tabla) no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 8cqh, $surface 8cqh calc(8cqh + var(--tabla)));
+}

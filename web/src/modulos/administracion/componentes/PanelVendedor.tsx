@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta } from '../../../compartido/formato/fechas';
 import { VentanaFlotante } from '../../../compartido/plantilla/VentanaFlotante';
 import { FilaCartera } from '../../cartera/componentes/FilaCartera';
@@ -14,7 +15,7 @@ export function PanelVendedor({ vendedor, accesos, alCerrar }: { vendedor: Vende
   const persona = accesos.personas?.find((una) => una.cuenta === vendedor.cuenta) ?? null;
   const completos = vendedor.suyas.reduce((suma, cartera) => suma + cartera.completos, 0);
   return (
-    <VentanaFlotante alCerrar={alCerrar} titulo={<><strong>{vendedor.nombre}</strong><small>{vendedor.cargo ?? vendedor.cuenta}</small></>}>
+    <VentanaFlotante alCerrar={alCerrar} titulo={<><strong>{nombreCorto(vendedor.nombre)}</strong><small>{vendedor.cargo ?? vendedor.cuenta}</small></>}>
       <section className="seccion">
         <div className="indicadores">
           <div className="indicador"><span>Clientes</span><strong>{vendedor.clientes.toLocaleString('es-PE')}</strong><small>{cuenta(completos, 'completo', 'completos')}</small></div>

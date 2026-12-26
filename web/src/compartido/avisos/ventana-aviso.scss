@@ -1,0 +1,46 @@
+@use '../../estilos/tokens' as *;
+
+.dibujo {
+  width: 168px; height: auto; fill: none; stroke-linecap: round; stroke-linejoin: round;
+
+  &__fondo { fill: $line; }
+  &__pantalla { fill: #e6eff7; }
+  &__blanco { fill: $surface; }
+  &__rojo { fill: $marca-rojo; }
+  &__azul { fill: $marca-azul; }
+  &__piel { fill: #f6cdb8; }
+  &__linea { stroke: $marca-azul; stroke-width: 2.5; }
+  &__brillo { stroke: $marca-rojo; stroke-width: 3; }
+  &__cruz { stroke: #6aa9d8; stroke-width: 2; }
+  &__punto { stroke: $marca-azul; stroke-width: 2.5; }
+}
+
+.ventana-aviso.p-dialog {
+  width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border-radius: 16px;
+
+  .p-dialog-content { display: grid; justify-items: center; gap: 12px; padding: 32px 28px 24px; border-radius: 16px; text-align: center; }
+  h2 { margin: 8px 0 0; font-size: 1.375rem; line-height: 1.3; text-wrap: balance; }
+  p { max-width: 38ch; margin: 0; color: $muted; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+}
+.ventana-aviso__botones { display: grid; justify-items: center; gap: 4px; margin-top: 12px; .p-button { min-height: 44px; } }
+.p-button.p-button.ventana-aviso__aceptar {
+  min-width: 200px; min-height: 48px; justify-content: center; padding: 0 28px; border-color: $marca-azul; border-radius: 999px; background: $marca-azul; color: $surface;
+
+  .p-button-label { flex: none; }
+  &:not(:disabled):hover { border-color: $marca-azul; background: color-mix(in srgb, $marca-azul 88%, black); color: $surface; }
+}
+.estado .ventana-aviso__aceptar { margin-top: 8px; }
+.estado__titulo { font-size: 1.25rem; }
+
+@media (max-width: 599px) {
+  .ventana-aviso__fondo--cono.p-dialog-mask {
+    align-items: flex-end !important;
+    .ventana-aviso.p-dialog { width: 100vw; max-width: 100vw; margin: 0; border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
+    .p-dialog-content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+  }
+  .ventana-aviso__fondo--sesion .ventana-aviso.p-dialog {
+    width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0;
+    // El dibujo y el texto al centro; los botones abajo, al alcance del pulgar
+    .p-dialog-content { grid-template-rows: 1fr auto auto 1fr; height: 100%; padding-bottom: calc(32px + env(safe-area-inset-bottom)); border-radius: 0; .dibujo, .ventana-aviso__botones { align-self: end; } }
+  }
+}

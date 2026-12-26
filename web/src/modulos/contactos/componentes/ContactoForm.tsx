@@ -4,7 +4,6 @@ import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
 import { escribir, limpiar } from '../../../compartido/formulario/escribir';
-import { mensajeDe } from '../../../compartido/api/api';
 import { fijarBorrador, leerBorrador } from '../../../compartido/formulario/borrador';
 import { Campo } from '../../../compartido/formulario/Campo';
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
@@ -14,20 +13,25 @@ import { useAvisos } from '../../../compartido/avisos/AvisosContext';
 import { useSesion } from '../../acceso/contexto/SesionContext';
 import type { Cliente, Contacto, Punto } from '../../cartera/tipos/cliente';
 import { registrar } from '../../sinConexion/servicios/sincronizar';
+import { contactoRepetido } from '../utilidades/contacto-repetido';
 import { faltaContacto } from '../utilidades/falta-contacto';
 
 const CARGOS = ['Dueño o dueña', 'Administración', 'Compras', 'Almacén', 'Recepción de mercadería', 'Caja o pagos', 'Ventas', 'Otro'];
 const TIPO = { nombre: 'letras', telefono: 'numeros', whatsapp: 'numeros', correo: 'correo' } as const;
 
-interface Props { ruta: string; contacto: Contacto | null; cliente: Cliente; puntos: Punto[]; alCancelar: (() => void) | null; alGuardar: () => void }
+interface Props { ruta: string; contacto: Contacto | null;
+  /** Los que ya tiene el cliente, para avisar si se repite. */
+  contactos: Contacto[]; cliente: Cliente; puntos: Punto[];
+  /** Únicos puntos que se pueden elegir; null = cualquiera, o todos a la vez. */
+  destinos: Punto[] | null; alCancelar: (() => void) | null; alGuardar: () => void }
 
-export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGuardar }: Props) {
-  const { exito } = useAvisos();
+export function ContactoForm({ ruta, contacto, contactos, cliente, puntos, destinos, alCancelar, alGuardar }: Props) {
+  const { exito, preguntar, error: mostrarError } = useAvisos();
   const { usuario } = useSesion();
   const clave = `${usuario?.cuenta}.contacto.${cliente.id}.${contacto?.id ?? 'nuevo'}`;
   const [inicial] = useState({
     nombre: limpiar('letras', contacto?.nombre ?? ''), cargo: contacto?.cargo ?? '', telefono: limpiar('numeros', contacto?.telefono ?? ''),
-    whatsapp: limpiar('numeros', contacto?.whatsapp ?? ''), correo: contacto?.correo ?? '', puntoId: contacto?.puntoId ?? 0,
+    whatsapp: limpiar('numeros', contacto?.whatsapp ?? ''), correo: contacto?.correo ?? '', puntoId: contacto?.puntoId ?? destinos?.[0]?.id ?? 0,
   });
   // Lo escrito sigue ahí si la página se recarga
   const [datos, setDatos] = useState(() => leerBorrador<typeof inicial>(clave) ?? inicial);
@@ -48,6 +52,13 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       irAlPrimero(event.currentTarget as HTMLFormElement);
       return;
     }
+    const repetido = contactoRepetido(datos, contactos, contacto?.id ?? null);
+    if (repetido?.igual) {
+      const ver = await preguntar({ titulo: 'Ya tienes este contacto', texto: `${repetido.contacto.nombre} ya está registrado en este cliente con los mismos datos. No se guardó otra vez.`, accion: 'Ver el registrado' });
+      if (ver && alCancelar) { fijarBorrador(clave, null); alCancelar(); }
+      return;
+    }
+    if (repetido && !await preguntar({ titulo: 'Ya tienes un contacto parecido', texto: `${repetido.contacto.nombre} ya está registrado en este cliente. Coincide: ${repetido.coincide.join(', ')}.`, accion: 'Guardar de todos modos' })) return;
     setGuardando(true);
     setError(null);
     try {
@@ -56,7 +67,7 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       fijarBorrador(clave, null);
       alGuardar();
     } catch (reason) {
-      setError(mensajeDe(reason));
+      mostrarError(reason);
       setGuardando(false);
     }
   }
@@ -79,7 +90,7 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       {puntos.length > 1 && (
         <div className="campo"><label htmlFor="c-punto">¿Dónde atiende?</label>
           <CampoLista id="c-punto" value={String(datos.puntoId)} onChange={(value) => setDatos((antes) => ({ ...antes, puntoId: Number(value) }))}
-            opciones={[{ label: 'En todos los puntos', value: '0' }, ...puntos.map(({ id, nombre }) => ({ label: nombre, value: String(id) }))]} /></div>
+            opciones={[...(destinos ? [] : [{ label: 'En todos los puntos', value: '0' }]), ...(destinos ?? puntos).map(({ id, nombre }) => ({ label: nombre, value: String(id) }))]} /></div>
       )}
       <footer className="panel__pie">
         {(error ?? Object.keys(faltan).length > 0) && <Message severity="error" text={error ?? 'Completa los datos marcados en rojo.'} />}

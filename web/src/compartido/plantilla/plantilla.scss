@@ -48,6 +48,8 @@
 
   &:hover { background: $soft; }
 }
+// El nombre se lee completo: si no entra en una línea, pasa a la segunda
+.lateral__cuenta .lateral__texto strong { overflow: visible; font-size: 0.875rem; line-height: 1.25; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .lateral__campana { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: $radius; font-size: 1.0625rem !important; &:hover { background: $soft; } }
 .lateral__flechas { color: $muted; font-size: 0.75rem; }
 

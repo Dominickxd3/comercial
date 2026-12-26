@@ -12,5 +12,6 @@ import { NovedadesRepositorio } from './tipos/novedad';
   imports: [AccesoModule],
   controllers: [NovedadesController],
   providers: [TiempoRealService, { provide: NovedadesRepositorio, useClass: NovedadesSql }, { provide: APP_INTERCEPTOR, useClass: AvisarCambiosInterceptor }],
+  exports: [TiempoRealService],
 })
 export class TiempoRealModule {}

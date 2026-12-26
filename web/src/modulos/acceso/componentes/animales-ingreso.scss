@@ -1,0 +1,66 @@
+@use '../../../estilos/tokens' as *;
+
+// Colores solo de este dibujo; el resto del portal sigue con los grises de _tokens
+$rosa: #f6b3bd;
+$rosa-fuerte: #e88d9c;
+$celeste: #9dbce0;
+$maiz: #f3b73e;
+$naranja: #e07b1f;
+$rojo: #d2232f;
+$cuerno: #d9c7a3;
+
+.animales {
+  position: relative; overflow: hidden;
+
+  .animales__dibujo { position: absolute; bottom: 0; left: 0; display: block; width: 100%; height: 100%; }
+  // Más bajos en el celular, para que se vea la granja detrás
+  @media (max-width: 899px) { .animales__dibujo { height: 76%; } }
+}
+
+// --mira-x y --mira-y van de -1 a 1 y las pone el componente
+.animal {
+  --mira-x: 0; --mira-y: 0;
+  transform: rotate(calc(var(--mira-x) * 2.5deg)); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 200ms ease-out;
+}
+.animal__cara { transform: translate(calc(var(--mira-x) * 14px), calc(var(--mira-y) * 10px)); transition: transform 160ms ease-out; }
+.animal__pupila { fill: $ink; transform: translate(calc(var(--mira-x) * var(--giro)), calc(var(--mira-y) * var(--giro))); transition: transform 90ms ease-out; }
+.animal__blanco { fill: $surface; stroke: $ink; stroke-width: 4; }
+// El parpadeo cambia un dibujo por el otro: nada se aplasta
+.animal__abierto { animation: animal-abre 5s step-end infinite; }
+.animal__cerrado { fill: none; stroke: $ink; stroke-width: 6; stroke-linecap: round; opacity: 0; animation: animal-cierra 5s step-end infinite; &--claro { stroke: $surface; } }
+.animal__boca { fill: none; stroke: $ink; stroke-width: 5; stroke-linecap: round; }
+.animal__oscuro { fill: $ink; }
+.animal__hocico { fill: $rosa-fuerte; }
+.animal__cuerno { fill: $cuerno; }
+.animal__cresta { fill: $rojo; }
+.animal__pico { fill: $naranja; }
+
+.animal--vaca { --giro: 10px; .animal__piel { fill: $surface; } .animal__hocico { fill: $rosa; } .animal__abierto, .animal__cerrado { animation-delay: 1.3s; } }
+.animal--chancho { --giro: 9px; .animal__piel { fill: $rosa; } }
+.animal--gallina { --giro: 7px; .animal__piel { fill: $maiz; } .animal__abierto, .animal__cerrado { animation-delay: 2.6s; } }
+.animal--oveja { --giro: 8px; .animal__piel { fill: $celeste; } .animal__boca { stroke: $surface; } .animal__abierto, .animal__cerrado { animation-delay: 3.7s; } }
+
+// Contraseña a la vista: todos cierran los ojos y voltean la cara
+.animales--evita {
+  .animal, .animal__cara { transition-duration: 320ms; }
+  .animal__abierto { animation: none; opacity: 0; }
+  .animal__cerrado { animation: none; opacity: 1; }
+}
+.animales--error .animal__cara { animation: animal-niega 480ms ease-in-out; }
+
+// Suben una sola vez, al abrir la página
+.animales__entra {
+  animation: animal-sube 620ms cubic-bezier(0.25, 1.25, 0.5, 1) backwards;
+
+  @for $i from 2 through 4 { &:nth-of-type(#{$i}) { animation-delay: #{($i - 1) * 110}ms; } }
+}
+
+@keyframes animal-sube { from { transform: translateY(620px); } }
+@keyframes animal-abre { 0%, 100% { opacity: 1; } 96% { opacity: 0; } 99% { opacity: 1; } }
+@keyframes animal-cierra { 0%, 100% { opacity: 0; } 96% { opacity: 1; } 99% { opacity: 0; } }
+@keyframes animal-niega { 20%, 60% { transform: translateX(-16px); } 40%, 80% { transform: translateX(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .animales__entra, .animal__abierto, .animal__cerrado, .animales--error .animal__cara { animation: none !important; }
+  .animal { transform: none !important; }
+}

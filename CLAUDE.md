@@ -34,3 +34,13 @@ La definición completa está en [docs/DEFINICION_TECNICA.md](docs/DEFINICION_TE
 ## Antes de terminar un cambio
 
 `npm run typecheck`, `npm test` y `npm run build` en verde.
+
+## graphify
+
+El grafo del código está en `graphify-out/`. Se genera en cada PC y no se sube a GitHub. Si no existe: `graphify update .`
+
+- Antes de buscar o abrir archivos para entender el código, usar el grafo: `graphify query "<pregunta>"` para una duda amplia,
+  `graphify explain "<concepto>"` para una pieza, `graphify path "<A>" "<B>"` para cómo se relacionan dos y
+  `graphify affected "<nombre>"` para saber qué toca un cambio. Después, abrir solo las líneas que señale.
+- `graphify-out/GRAPH_REPORT.md` solo para una revisión general de la arquitectura.
+- Después de cambiar código, `graphify update .` (local, sin costo de API).

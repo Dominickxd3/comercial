@@ -39,14 +39,15 @@ const CAMBIOS = `SELECT 'H' + CAST(h.id_historial AS varchar(20)) AS id, h.fecha
 export class AuditoriaSql extends AuditoriaRepositorio {
   constructor(private readonly database: DatabaseService) { super(); }
 
-  /** Lo que ve el portal: sin la ubicación del equipo ni la distancia, que son de la auditoría. */
+  /** La ubicación del equipo la filtra el servicio por rol; la distancia al punto queda solo en la auditoría. */
   async historial(clienteId: number): Promise<FilaHistorial[]> {
     return (await (await this.peticion()).input('cliente', sql.Int, clienteId).query<FilaHistorial>(`
       SELECT TOP (100) h.id_historial AS id, h.fecha_utc AS fecha, h.operacion, u.nombre AS usuario, h.motivo,
         CASE WHEN h.id_foto IS NOT NULL THEN 'FOTO' WHEN h.id_contacto IS NOT NULL THEN 'CONTACTO'
           WHEN h.id_punto IS NOT NULL THEN 'PUNTO' ELSE 'CLASIFICACION' END AS sobre,
         COALESCE(k.nombre, p.nombre) AS nombre, h.datos_anteriores AS anteriores, h.datos_nuevos AS nuevos,
-        h.latitud_anterior AS latAntes, h.longitud_anterior AS lonAntes, h.latitud_nueva AS latNueva, h.longitud_nueva AS lonNueva
+        h.latitud_anterior AS latAntes, h.longitud_anterior AS lonAntes, h.latitud_nueva AS latNueva, h.longitud_nueva AS lonNueva,
+        h.gps_estado AS gps, h.latitud_usuario AS latitude, h.longitud_usuario AS longitude, h.precision_m AS precisionM
       FROM dbo.Historial h INNER JOIN dbo.Usuarios u ON u.id_usuario = h.id_usuario
       LEFT JOIN dbo.PuntosEntrega p ON p.id_punto = h.id_punto LEFT JOIN dbo.Contactos k ON k.id_contacto = h.id_contacto
       WHERE h.id_cliente = @cliente ORDER BY h.id_historial DESC;`)).recordset;
@@ -58,6 +59,13 @@ export class AuditoriaSql extends AuditoriaRepositorio {
         SELECT t.*, COUNT(*) OVER () AS total FROM (${this.partes(filtro)}) t ${this.donde(filtro)}
         ORDER BY t.fecha DESC, t.id DESC OFFSET @salto ROWS FETCH NEXT @cuantas ROWS ONLY;`);
     return { total: recordset[0]?.total ?? 0, filas: recordset.map(({ total: _total, usuarioId: _usuario, ...fila }) => fila) };
+  }
+
+  async cambio(id: number): Promise<FilaActividad | null> {
+    const { recordset } = await (await this.peticion()).input('id', sql.BigInt, id).query<FilaActividad & { usuarioId: number }>(`${CAMBIOS} WHERE h.id_historial = @id;`);
+    if (!recordset[0]) return null;
+    const { usuarioId: _usuario, ...fila } = recordset[0];
+    return fila;
   }
 
   async exportar(yo: Persona, filtro: FiltroActividad, origen: OrigenPeticion): Promise<FilaActividad[]> {

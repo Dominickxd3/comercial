@@ -15,7 +15,7 @@ export function conPendientes({ puntos, contactos, fotos }: Ficha, pendientes: P
         id: puntoId ?? -id, nombre: datos.nombre, direccion: datos.direccion, departamento: datos.departamento, provincia: datos.provincia, distrito: datos.distrito,
         referencia: datos.referencia, horario: datos.horario, notas: datos.notas, latitude: datos.punto?.latitude ?? null, longitude: datos.punto?.longitude ?? null,
         googleLatitude: datos.google?.latitude ?? null, googleLongitude: datos.google?.longitude ?? null, principal: datos.principal, estado: previo?.estado ?? 'BORRADOR',
-        fotos: previo?.fotos ?? 0, direccionMarcador: datos.marcador?.direccion ?? null, distritoMarcador: datos.marcador?.distrito ?? null, observacion: previo?.observacion ?? null,
+        fotos: previo?.fotos ?? 0, direccionMarcador: datos.marcador?.direccion ?? null, distritoMarcador: datos.marcador?.distrito ?? null, observacion: previo?.observacion ?? null, apartados: previo?.apartados,
         modificado, modificadoPor: previo?.modificadoPor ?? 'Este equipo', version, porSubir: true,
       };
       ficha.puntos = previo ? ficha.puntos.map((punto) => (punto === previo ? nuevo : punto)) : [...ficha.puntos, nuevo];

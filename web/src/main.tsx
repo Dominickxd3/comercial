@@ -9,10 +9,16 @@ import './estilos/main.scss';
 import { instalarAplicacion } from './compartido/sinConexion/aplicacion';
 import App from './App';
 
-addLocale('es', { accept: 'Sí', reject: 'Cancelar', emptyMessage: 'Sin resultados', emptyFilterMessage: 'Sin resultados',
+// Los usa el calendario, pero no están en los tipos de PrimeReact
+const CALENDARIO: Record<string, string> = { chooseMonth: 'Elegir mes', chooseYear: 'Elegir año', nextMonth: 'Mes siguiente', prevMonth: 'Mes anterior', nextYear: 'Año siguiente', prevYear: 'Año anterior' };
+addLocale('es', { accept: 'Sí', reject: 'Cancelar', emptyMessage: 'Sin resultados', emptyFilterMessage: 'Sin resultados', firstDayOfWeek: 1, today: 'Hoy', clear: 'Limpiar',
+  dayNames: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], dayNamesShort: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], dayNamesMin: ['D', 'L', 'M', 'X', 'J', 'V', 'S'],
+  monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+  monthNamesShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'],
   aria: {
     ...(localeOptions('en') as { aria: Record<string, string> }).aria, close: 'Cerrar', selectAll: 'Todos elegidos', unselectAll: 'Ninguno elegido',
     firstPageLabel: 'Primera página', lastPageLabel: 'Última página', nextPageLabel: 'Página siguiente', prevPageLabel: 'Página anterior', pageLabel: 'Página {page}',
+    ...CALENDARIO,
     zoomImage: 'Ampliar foto', zoomIn: 'Acercar', zoomOut: 'Alejar', rotateRight: 'Girar a la derecha', rotateLeft: 'Girar a la izquierda',
   },
 });

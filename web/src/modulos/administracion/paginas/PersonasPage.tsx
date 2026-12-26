@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'primereact/button';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { useFiltros } from '../../../compartido/navegacion/useFiltros';
 import { Buscar } from '../../../compartido/plantilla/Buscar';
@@ -54,7 +55,7 @@ export function PersonasPage() {
               const motivo = bloqueo(persona);
               return (
                 <tr key={persona.id}>
-                  <td className="rejilla__principal"><span className="persona"><span className="siglas" aria-hidden="true">{iniciales(persona.nombre)}</span><span className="rejilla__dos"><strong>{persona.nombre}</strong><small>{persona.cuenta} · {ROL[persona.rol]}</small></span></span></td>
+                  <td className="rejilla__principal"><span className="persona"><span className="siglas" aria-hidden="true">{iniciales(persona.nombre)}</span><span className="rejilla__dos"><strong title={persona.nombre}>{nombreCorto(persona.nombre)}</strong><small>{persona.cuenta} · {ROL[persona.rol]}</small></span></span></td>
                   <td data-titulo="Carteras">{suyas(persona)}</td>
                   <td data-titulo="Cuenta">{motivo && persona.activo ? <span className="marca marca--error">{motivo}</span> : <span className={`marca marca--${tono}`}>{estado}</span>}</td>
                   <td data-titulo="Sesión">{persona.sesion === 'ACTIVA' ? <span className="en-linea">Activa</span> : <span className="persona__sesion">{persona.ultimoIngreso ? `Último ingreso: ${fechaHora(persona.ultimoIngreso)}` : 'Nunca ingresó'}</span>}</td>

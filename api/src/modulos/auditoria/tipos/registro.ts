@@ -26,6 +26,7 @@ export interface Registro extends Contexto {
 export interface FilaHistorial {
   id: string; fecha: Date; operacion: Operacion; usuario: string; motivo: string | null; sobre: string; nombre: string | null;
   anteriores: string | null; nuevos: string | null; latAntes: number | null; lonAntes: number | null; latNueva: number | null; lonNueva: number | null;
+  gps: PuntoEquipo['estado'] | null; latitude: number | null; longitude: number | null; precisionM: number | null;
 }
 
 export const GRUPOS = ['TODOS', 'INGRESOS', 'UBICACIONES', 'FOTOS', 'CONTACTOS', 'CLASIFICACION', 'REVISIONES', 'PERMISOS', 'RECHAZOS'] as const;
@@ -46,6 +47,8 @@ export interface FilaActividad {
 export abstract class AuditoriaRepositorio {
   abstract historial(clienteId: number): Promise<FilaHistorial[]>;
   abstract actividad(filtro: FiltroActividad): Promise<{ total: number; filas: FilaActividad[] }>;
+  /** Un cambio del historial de un cliente, con todo su contexto. */
+  abstract cambio(id: number): Promise<FilaActividad | null>;
   /** Sin paginar, hasta el tope, y lo deja anotado en la auditoría. */
   abstract exportar(yo: Persona, filtro: FiltroActividad, origen: OrigenPeticion): Promise<FilaActividad[]>;
   abstract resumen(): Promise<object>;

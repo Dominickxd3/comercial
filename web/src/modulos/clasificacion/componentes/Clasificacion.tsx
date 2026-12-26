@@ -11,12 +11,15 @@ const TEXTO = { DIRECTO: 'Cliente directo', TERCERO: 'Tercero', PRINCIPAL: 'Clie
 const VISIBLES = 6;
 
 /** Directo, tercero (con su principal) o principal (con sus terceros). */
-export function Clasificacion({ ruta, cliente, editar, alCambiar }: { ruta: string; cliente: Cliente; editar: boolean; alCambiar: () => void }) {
+export function Clasificacion({ ruta, cliente, editar: permitido, cerrada, alCambiar }: { ruta: string; cliente: Cliente; editar: boolean;
+  /** Registro completo: el vendedor solo entra si falta clasificar o indicar el principal. */
+  cerrada: boolean; alCambiar: () => void }) {
   const { datos, recargar } = useDatos<DatosClasificacion>(`${ruta}/clasificacion`);
   const [abierto, setAbierto] = useState(false);
   const [todos, setTodos] = useState(false);
   const tipo = datos?.tipo ?? cliente.tipo;
   const falta = tipo === 'SIN_CLASIFICAR' || (tipo === 'TERCERO' && datos !== null && !datos.principal);
+  const editar = permitido && (!cerrada || falta);
   const ajenos = datos ? datos.totalTerceros - datos.terceros.length : 0;
 
   return (

@@ -15,6 +15,7 @@ export class AuditoriaController {
   constructor(private readonly auditoria: AuditoriaService) {}
 
   @Get('clientes/:id/historial')
+  @SoloRoles('SUPERVISOR', 'ADMIN')
   @ApiOperation({ summary: 'Cambios registrados en un cliente' })
   async historial(@Yo() yo: Persona, @Param('id') id: string) { return { cambios: await this.auditoria.historial(yo, parseId(id, 'El cliente')) }; }
 
@@ -22,6 +23,11 @@ export class AuditoriaController {
   @SoloRoles('ADMIN')
   @ApiOperation({ summary: 'Ingresos, accesos y cambios de clientes, 25 por página' })
   actividad(@Query() query: Record<string, unknown>) { return this.auditoria.actividad(parseActividad(query)); }
+
+  @Get('administracion/actividad/cambios/:cambio')
+  @SoloRoles('ADMIN')
+  @ApiOperation({ summary: 'Detalle de un cambio de un cliente' })
+  cambio(@Param('cambio') cambio: string) { return this.auditoria.cambio(parseId(cambio, 'El cambio')); }
 
   @Get('administracion/actividad/excel')
   @SoloRoles('ADMIN')

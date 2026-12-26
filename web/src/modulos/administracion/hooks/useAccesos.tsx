@@ -5,6 +5,7 @@ import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import type { MenuItem } from 'primereact/menuitem';
 
+import { nombreCorto } from '../../../compartido/formato/nombre';
 import { escribir } from '../../../compartido/formulario/escribir';
 import { api } from '../../../compartido/api/api';
 import { useDatos } from '../../../compartido/api/useDatos';
@@ -21,7 +22,7 @@ function SuspenderDialog({ persona, alCerrar, aplicar }: { persona: Persona; alC
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
   return (
-    <Dialog visible header={`Suspender a ${persona.nombre}`} onHide={alCerrar} draggable={false} className="ventana">
+    <Dialog visible header={`Suspender a ${nombreCorto(persona.nombre)} (${persona.cuenta})`} onHide={alCerrar} draggable={false} className="ventana">
       <form className="ventana__campos" onSubmit={(event) => { event.preventDefault(); setEnviando(true); void aplicar(motivo.trim()).finally(() => setEnviando(false)); }}>
         <p className="ventana__erp">Se cerrará su sesión y no podrá ingresar hasta que lo habilites. Su historial se conserva.</p>
         <div className="campo"><label htmlFor="s-motivo">Motivo <small>(opcional)</small></label><InputText id="s-motivo" value={motivo} maxLength={200} {...escribir('texto', setMotivo)} /></div>
@@ -48,13 +49,13 @@ export function useAccesos(alCambiar?: () => void) {
   };
   const fijar = (persona: Persona, estado: EstadoCuenta, motivo: string | null, texto: string) => hacer(`/administracion/usuarios/${persona.id}/estado`, { estado, motivo: motivo || null }, texto);
   const cerrarSesion = async (persona: Persona) => {
-    if (await preguntar({ titulo: 'Forzar cierre de sesión', texto: `${persona.nombre} tendrá que ingresar otra vez.`, accion: 'Cerrar su sesión', peligro: true })) {
+    if (await preguntar({ titulo: 'Forzar cierre de sesión', texto: `${nombreCorto(persona.nombre)} (${persona.cuenta}) tendrá que ingresar otra vez.`, accion: 'Cerrar su sesión', peligro: true })) {
       await hacer(`/administracion/usuarios/${persona.id}/cerrar-sesion`, undefined, 'Sesión cerrada');
     }
   };
   const habilitar = (persona: Persona) => fijar(persona, 'HABILITADO', null, 'Acceso habilitado');
   const desactivar = async (persona: Persona) => {
-    if (await preguntar({ titulo: 'Desactivar cuenta', texto: `Úsalo cuando ${persona.nombre} ya no trabaje aquí. Su historial se conserva.`, accion: 'Desactivar', peligro: true })) await fijar(persona, 'DESACTIVADO', null, 'Cuenta desactivada');
+    if (await preguntar({ titulo: 'Desactivar cuenta', texto: `Úsalo cuando ${nombreCorto(persona.nombre)} (${persona.cuenta}) ya no trabaje aquí. Su historial se conserva.`, accion: 'Desactivar', peligro: true })) await fijar(persona, 'DESACTIVADO', null, 'Cuenta desactivada');
   };
   const verHistorial = (persona: Persona) => navegar('/auditoria', { state: { filtros: { usuario: String(persona.id) } } });
   const editar = (persona: Persona, vista: Vista) => setVentana({ tipo: 'editar', persona, vista });
@@ -83,7 +84,7 @@ export function useAccesos(alCambiar?: () => void) {
   ) : ventana.tipo === 'suspender' ? (
     <SuspenderDialog persona={ventana.persona} alCerrar={cerrar} aplicar={(motivo) => fijar(ventana.persona, 'SUSPENDIDO', motivo, 'Acceso suspendido')} />
   ) : (
-    <Dialog visible header={`Sesión de ${ventana.persona.nombre}`} onHide={cerrar} draggable={false} className="ventana">
+    <Dialog visible header={`Sesión de ${nombreCorto(ventana.persona.nombre)}`} onHide={cerrar} draggable={false} className="ventana">
       <dl className="fichero">{datosSesion(ventana.persona).map(([nombre, valor]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}</dl>
       {ventana.persona.sesion === 'ACTIVA' && <Button className="ventana__pie" severity="danger" outlined icon="pi pi-sign-out" label="Forzar cierre de sesión" onClick={() => void cerrarSesion(ventana.persona)} />}
     </Dialog>

@@ -4,6 +4,7 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import { anotar, TransaccionCambios } from '../../auditoria/repositorios/transaccion-cambios';
 import type { Registro } from '../../auditoria/tipos/registro';
+import { type Apartado, apartadosDe } from '../utilidades/correccion';
 import { type DatosPunto, type EstadoPunto, type PuntoGuardado, PuntosRepositorio } from '../tipos/punto';
 
 /** Si queda sin principal, pasa a serlo el punto activo más antiguo. */
@@ -19,6 +20,9 @@ export class PuntosSql extends PuntosRepositorio {
   /** Las observaciones llegan con el script 011; sin él todo lo demás sigue funcionando. */
   private conNotas(): Promise<boolean> { return this.database.tieneColumna('dbo.PuntosEntrega', 'notas'); }
 
+  /** Los apartados por corregir llegan con el script 012; sin él, una corrección abre los tres. */
+  private conApartados(): Promise<boolean> { return this.database.tieneColumna('dbo.PuntosEntrega', 'apartados'); }
+
   private async notasPara({ notas }: DatosPunto): Promise<boolean> {
     const hay = await this.conNotas();
     if (!hay && notas) throw new ConflictException('Las observaciones todavía no están activas: Sistemas debe ejecutar el script 011. Borra ese texto para guardar lo demás.');
@@ -26,15 +30,15 @@ export class PuntosSql extends PuntosRepositorio {
   }
 
   async deCliente(clienteId: number): Promise<Omit<PuntoGuardado, 'evaluacion'>[]> {
-    const { recordset } = await (await this.database.pool).request().input('cliente', sql.Int, clienteId).query<Omit<PuntoGuardado, 'version' | 'evaluacion'> & { version: Buffer }>(`
+    const { recordset } = await (await this.database.pool).request().input('cliente', sql.Int, clienteId).query<Omit<PuntoGuardado, 'version' | 'evaluacion' | 'apartados'> & { version: Buffer; apartados: string | null }>(`
       SELECT p.id_punto AS id, p.id_cliente AS clienteId, p.nombre, p.direccion, p.departamento, p.provincia, p.distrito, p.referencia, p.horario, ${await this.conNotas() ? 'p.notas' : 'CAST(NULL AS nvarchar(500)) AS notas'},
         p.latitud AS latitude, p.longitud AS longitude, p.latitud_google AS googleLatitude, p.longitud_google AS googleLongitude,
         p.direccion_marcador AS direccionMarcador, p.distrito_marcador AS distritoMarcador, p.principal, p.estado,
         (SELECT COUNT(*) FROM dbo.Fotos f WHERE f.id_punto = p.id_punto AND f.activo = 1) AS fotos,
-        p.observacion, p.modificado_utc AS modificado, u.nombre AS modificadoPor, p.version_fila AS version
+        ${await this.conApartados() ? 'p.apartados' : 'CAST(NULL AS varchar(40)) AS apartados'}, p.observacion, p.modificado_utc AS modificado, u.nombre AS modificadoPor, p.version_fila AS version
       FROM dbo.PuntosEntrega p INNER JOIN dbo.Usuarios u ON u.id_usuario = p.modificado_por
       WHERE p.id_cliente = @cliente AND p.activo = 1 ORDER BY p.principal DESC, p.nombre, p.id_punto;`);
-    return recordset.map((punto) => ({ ...punto, version: punto.version.toString('hex') }));
+    return recordset.map((punto) => ({ ...punto, apartados: apartadosDe(punto.estado, punto.apartados), version: punto.version.toString('hex') }));
   }
 
   async crear(datos: DatosPunto, registro: Registro): Promise<number> {
@@ -56,7 +60,9 @@ export class PuntosSql extends PuntosRepositorio {
         distrito = @distrito, referencia = @referencia, horario = @horario${notas ? ', notas = @notas' : ''}, latitud = @latNueva, longitud = @lonNueva,
         latitud_google = @latGoogle, longitud_google = @lonGoogle, google_place_id = @placeId,
         direccion_marcador = @direccionMarcador, distrito_marcador = @distritoMarcador, estado = @estado,
-        observacion = NULL, revisado_por = NULL, revisado_utc = NULL, modificado_por = @yo, modificado_utc = sysutcdatetime()
+        -- Si queda algo más por corregir, el pedido sigue a la vista
+        observacion = CASE WHEN @estado = 'OBSERVADO' THEN observacion END, revisado_por = CASE WHEN @estado = 'OBSERVADO' THEN revisado_por END,
+        revisado_utc = CASE WHEN @estado = 'OBSERVADO' THEN revisado_utc END, modificado_por = @yo, modificado_utc = sysutcdatetime()
       WHERE id_punto = @punto AND id_cliente = @cliente AND activo = 1 AND version_fila = @version;
       SET @id = CASE WHEN @@ROWCOUNT = 1 THEN @punto ELSE 0 END;
       IF @id > 0
@@ -79,11 +85,13 @@ export class PuntosSql extends PuntosRepositorio {
       END;`)) > 0;
   }
 
-  async revisar(id: number, version: Buffer, valida: boolean, observacion: string | null, registro: Registro): Promise<boolean> {
+  async revisar(id: number, version: Buffer, valida: boolean, observacion: string | null, apartados: Apartado[], registro: Registro): Promise<boolean> {
+    const detalle = await this.conApartados();
     const peticion = (await this.cambios.peticion(registro)).input('punto', sql.Int, id).input('version', sql.VarBinary(8), version)
-      .input('estado', sql.VarChar(12), valida ? 'VALIDADO' : 'OBSERVADO').input('observacion', sql.NVarChar(500), observacion);
+      .input('estado', sql.VarChar(12), valida ? 'VALIDADO' : 'OBSERVADO').input('observacion', sql.NVarChar(500), observacion)
+      .input('apartados', sql.VarChar(40), apartados.join(',') || null);
     return (await this.cambios.ejecutar(peticion, `
-      UPDATE dbo.PuntosEntrega SET estado = @estado, observacion = @observacion, revisado_por = @yo, revisado_utc = sysutcdatetime()
+      UPDATE dbo.PuntosEntrega SET estado = @estado, observacion = @observacion${detalle ? ', apartados = @apartados' : ''}, revisado_por = @yo, revisado_utc = sysutcdatetime()
       WHERE id_punto = @punto AND id_cliente = @cliente AND activo = 1 AND latitud IS NOT NULL AND version_fila = @version;
       SET @id = CASE WHEN @@ROWCOUNT = 1 THEN @punto ELSE 0 END;
       IF @id > 0

@@ -3,6 +3,8 @@ import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { Persona } from '../../../comun/tipos/persona';
+import type { EstadoPunto } from '../../puntosEntrega/tipos/punto';
+import { apartadosDe } from '../../puntosEntrega/utilidades/correccion';
 import { alcance } from '../../cartera/utilidades/alcance';
 
 /** Todo lo que la persona puede ver de su cartera, en una sola descarga, para abrirlo sin internet. */
@@ -12,6 +14,7 @@ export class PaqueteSql {
 
   async de(yo: Persona): Promise<object> {
     const notas = await this.database.tieneColumna('dbo.PuntosEntrega', 'notas') ? 'p.notas' : 'CAST(NULL AS nvarchar(500)) AS notas';
+    const apartados = await this.database.tieneColumna('dbo.PuntosEntrega', 'apartados') ? 'p.apartados' : 'CAST(NULL AS varchar(40)) AS apartados';
     const suyos = `c.activo = 1 AND ${alcance(yo.rol, 'c')}`;
     const { recordsets } = await (await this.database.pool).request().input('yo', sql.Int, yo.id).query(`
       SELECT v.id_cliente AS id, v.nombre, COALESCE(v.codigo, v.ruc) AS documento, v.tipo, v.id_principal AS principalId, v.principal, v.cod_vendedor AS carteraCodigo, v.cartera, v.supervisor,
@@ -22,7 +25,7 @@ export class PaqueteSql {
       FROM dbo.ClientesERP c INNER JOIN dbo.vw_ClientesCartera v ON v.id_cliente = c.id_cliente WHERE ${suyos} ORDER BY v.nombre, v.id_cliente;
       SELECT p.id_punto AS id, p.id_cliente AS clienteId, p.nombre, p.direccion, p.departamento, p.provincia, p.distrito, p.referencia, p.horario, ${notas},
         p.latitud AS latitude, p.longitud AS longitude, p.latitud_google AS googleLatitude, p.longitud_google AS googleLongitude,
-        p.direccion_marcador AS direccionMarcador, p.distrito_marcador AS distritoMarcador, p.principal, p.estado, p.observacion,
+        p.direccion_marcador AS direccionMarcador, p.distrito_marcador AS distritoMarcador, p.principal, p.estado, ${apartados}, p.observacion,
         (SELECT COUNT(*) FROM dbo.Fotos f WHERE f.id_punto = p.id_punto AND f.activo = 1) AS fotos,
         p.modificado_utc AS modificado, u.nombre AS modificadoPor, LOWER(CONVERT(varchar(16), CAST(p.version_fila AS binary(8)), 2)) AS version
       FROM dbo.PuntosEntrega p INNER JOIN dbo.ClientesERP c ON c.id_cliente = p.id_cliente INNER JOIN dbo.Usuarios u ON u.id_usuario = p.modificado_por
@@ -33,6 +36,6 @@ export class PaqueteSql {
       FROM dbo.Fotos f INNER JOIN dbo.PuntosEntrega p ON p.id_punto = f.id_punto AND p.activo = 1 INNER JOIN dbo.ClientesERP c ON c.id_cliente = p.id_cliente
       INNER JOIN dbo.Usuarios u ON u.id_usuario = f.subida_por WHERE f.activo = 1 AND ${suyos} ORDER BY f.subida_utc;`) as unknown as { recordsets: object[][] };
     const [clientes, puntos, contactos, fotos] = recordsets;
-    return { clientes, puntos, contactos, fotos };
+    return { clientes, contactos, fotos, puntos: (puntos as { estado: EstadoPunto; apartados: string | null }[]).map((punto) => ({ ...punto, apartados: apartadosDe(punto.estado, punto.apartados) })) };
   }
 }

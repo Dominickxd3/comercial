@@ -14,6 +14,8 @@ const apiKey = (window.__GP_MAPA__?.googleMapsKey || import.meta.env.VITE_GOOGLE
 export type GoogleMapsFailure = 'sin-clave' | 'clave-rechazada' | 'sin-conexion';
 
 let configured = false;
+/** Google avisa una sola vez por visita: los mapas que se abren después también deben saberlo. */
+let rechazada = false;
 let failureListeners: Array<(failure: GoogleMapsFailure) => void> = [];
 
 export function hasGoogleMapsKey(): boolean {
@@ -23,6 +25,7 @@ export function hasGoogleMapsKey(): boolean {
 /** Avisa cuando Google rechaza la clave o se agota la cuota (callback oficial gm_authFailure). */
 export function onGoogleMapsFailure(listener: (failure: GoogleMapsFailure) => void): () => void {
   failureListeners.push(listener);
+  if (rechazada) listener('clave-rechazada');
   return () => { failureListeners = failureListeners.filter((item) => item !== listener); };
 }
 
@@ -33,7 +36,7 @@ function notify(failure: GoogleMapsFailure): void {
 function configure(): void {
   if (configured) return;
   configured = true;
-  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => notify('clave-rechazada');
+  (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => { rechazada = true; notify('clave-rechazada'); };
   setOptions({ key: apiKey, v: 'weekly', language: 'es', region: 'PE' });
 }
 
@@ -43,6 +46,7 @@ export async function loadMapsLibraries(): Promise<{ maps: google.maps.MapsLibra
     notify('sin-clave');
     throw new Error('Falta la clave de Google Maps.');
   }
+  if (rechazada) throw new Error('Google Maps rechazó la clave.');
   configure();
   try {
     const [maps, marker] = await Promise.all([importLibrary('maps'), importLibrary('marker')]);
@@ -61,6 +65,6 @@ export async function loadPlacesLibrary(): Promise<google.maps.PlacesLibrary> {
 
 export const FAILURE_TEXT: Record<GoogleMapsFailure, string> = {
   'sin-clave': 'Falta configurar la clave de Google Maps (config-mapa.js en el servidor).',
-  'clave-rechazada': 'Google Maps rechazó la clave o se alcanzó la cuota del día. Puedes guardar los demás datos y marcar el punto más tarde.',
+  'clave-rechazada': 'El mapa no está disponible por ahora. Es solo de referencia: puedes marcar el punto con «Estoy en el local» o buscando la dirección.',
   'sin-conexion': 'No se pudo descargar Google Maps. Revisa la conexión a internet y recarga la página.',
 };

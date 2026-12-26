@@ -1,11 +1,11 @@
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { DIAS, escribirHorario, type Horario, horaEscrita, horas, leerHorario, SIN_HORARIO } from '../utilidades/horario';
 
-/** Días y horas en que el cliente recibe. Se elige tocando; se guarda como una frase. */
-export function CampoHorario({ value, onChange }: { value: string; onChange: (texto: string) => void }) {
+/** Días y horas en que se puede visitar al cliente. Se elige tocando; se guarda como una frase. */
+export function CampoHorario({ value, falta, onChange }: { value: string; falta?: string; onChange: (texto: string) => void }) {
   const horario = leerHorario(value);
   const cambiar = (cambio: Partial<Horario>) => onChange(escribirHorario({ ...(horario ?? SIN_HORARIO), ...cambio }));
-  const cabecera = <legend>Horario en que recibe <small>(opcional)</small></legend>;
+  const cabecera = <legend>Horario de visita</legend>;
 
   if (!horario) {
     return (
@@ -16,7 +16,7 @@ export function CampoHorario({ value, onChange }: { value: string; onChange: (te
   }
   const { dias, desde, hasta } = horario;
   return (
-    <fieldset className="horario">{cabecera}
+    <fieldset className={`horario ${falta ? 'campo--falta' : ''}`}>{cabecera}
       <div className="horario__dias" role="group" aria-label="Días">
         {DIAS.map((dia, i) => (
           <button key={dia} type="button" aria-label={dia} aria-pressed={dias.includes(i)}
@@ -30,6 +30,7 @@ export function CampoHorario({ value, onChange }: { value: string; onChange: (te
           <CampoLista id="p-hasta" reloj vaciable value={hasta} opciones={horas(desde, hasta)} libre={(texto) => horaEscrita(texto, desde)} empezarEn={desde ? undefined : '12:00'} guia="Escribe o elige la hora" onChange={(hora) => cambiar({ hasta: hora })} /></div>
       </div>
       {value && <p className="horario__resumen" role="status"><i className="pi pi-clock" aria-hidden="true" /><span>{value}</span><button type="button" onClick={() => onChange('')}>Quitar</button></p>}
+      {falta && <small className="campo__falta" role="alert"><i className="pi pi-exclamation-circle" aria-hidden="true" /> {falta}</small>}
     </fieldset>
   );
 }

@@ -1,3 +1,4 @@
+import { nombreCorto } from '../../../comun/texto/nombre';
 import type { FilaNovedad, Nivel, Novedad } from '../tipos/novedad';
 
 const ACCESO: Record<string, [string, Nivel]> = {
@@ -26,7 +27,8 @@ export function redactar(fila: FilaNovedad, yo: number): Novedad {
       texto: [fila.cliente, cartera].filter(Boolean).join(' · '), clienteId: fila.clienteId, accion: fila.accion, persona: null, propia: false, alerta: true };
   }
   const [titulo, nivel] = encabezado(fila);
-  const partes = fila.origen === 'CLIENTE' ? [fila.cliente, fila.accion === 'OBSERVAR' ? fila.detalle : null, fila.persona] : [fila.persona, fila.accion === 'INGRESO' ? null : fila.detalle];
+  const quien = fila.persona && nombreCorto(fila.persona);
+  const partes = fila.origen === 'CLIENTE' ? [fila.cliente, fila.accion === 'OBSERVAR' ? fila.detalle : null, quien] : [quien, fila.accion === 'INGRESO' ? null : fila.detalle];
   return {
     id: `${fila.origen === 'CLIENTE' ? 'H' : 'A'}${fila.id}`, fecha: fila.fecha, nivel, titulo, texto: partes.filter(Boolean).join(' · '), clienteId: fila.clienteId,
     accion: fila.accion, persona: fila.persona, propia: fila.autorId === yo, alerta: fila.accion !== 'SALIDA' && fila.accion !== 'SESION_VENCIDA',
