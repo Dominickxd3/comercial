@@ -36,7 +36,7 @@ export async function enviar(envio: Envio, motivo: string | null = null): Promis
   if (envio.tipo === 'FOTO') {
     // Sin punto todavía, crea un borrador: las fotos no esperan a la ubicación
     const id = envio.puntoId ?? (await puntosDe(ruta))[0]?.id
-      ?? (await api<{ id: number }>(`${ruta}/puntos`, { metodo: 'POST', cuerpo: { ...envio.borrador, equipo: envio.equipo, motivo } })).id;
+      ?? (await api<{ id: number }>(`${ruta}/puntos`, { metodo: 'POST', cuerpo: { ...envio.borrador, soloFoto: true, equipo: envio.equipo, motivo } })).id;
     const formulario = new FormData();
     // Los campos van antes del archivo: el servidor los lee en ese orden
     formulario.set('tipo', envio.muestra);

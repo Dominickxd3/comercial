@@ -23,13 +23,13 @@ export function redactar(fila: FilaNovedad, yo: number): Novedad {
   if (fila.origen === 'ERP') {
     const [cuantos = '1', cartera = ''] = (fila.detalle ?? '').split('|');
     return { id: `E${fila.id}`, fecha: fila.fecha, nivel: 'info', titulo: cuantos === '1' ? 'Nuevo cliente asignado' : `${cuantos} clientes nuevos asignados`,
-      texto: [fila.cliente, cartera].filter(Boolean).join(' · '), clienteId: fila.clienteId, propia: false, alerta: true };
+      texto: [fila.cliente, cartera].filter(Boolean).join(' · '), clienteId: fila.clienteId, accion: fila.accion, persona: null, propia: false, alerta: true };
   }
   const [titulo, nivel] = encabezado(fila);
   const partes = fila.origen === 'CLIENTE' ? [fila.cliente, fila.accion === 'OBSERVAR' ? fila.detalle : null, fila.persona] : [fila.persona, fila.accion === 'INGRESO' ? null : fila.detalle];
   return {
     id: `${fila.origen === 'CLIENTE' ? 'H' : 'A'}${fila.id}`, fecha: fila.fecha, nivel, titulo, texto: partes.filter(Boolean).join(' · '), clienteId: fila.clienteId,
-    propia: fila.autorId === yo, alerta: fila.accion !== 'SALIDA' && fila.accion !== 'SESION_VENCIDA',
+    accion: fila.accion, persona: fila.persona, propia: fila.autorId === yo, alerta: fila.accion !== 'SALIDA' && fila.accion !== 'SESION_VENCIDA',
   };
 }
 

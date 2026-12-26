@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from 'primereact/button';
 
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
+import { useFiltros } from '../../../compartido/navegacion/useFiltros';
 import { Buscar } from '../../../compartido/plantilla/Buscar';
 import { Cargando, ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
 import { iniciales } from '../../../compartido/plantilla/menu';
@@ -19,7 +20,7 @@ const bloqueo = ({ trabajadorVigente, erpActivo }: Persona): string | null => (t
 
 export function PersonasPage() {
   const { personas, carteras, listo, error, recargar, opciones, ventanas, darAcceso } = useAccesos();
-  const [texto, setTexto] = useState('');
+  const [{ buscar: texto }, cambiar] = useFiltros({ buscar: '' });
   const [filtro, setFiltro] = useState<Filtro>(null);
   if (error) return <ErrorCarga texto={error} reintentar={recargar} />;
   if (!listo || !personas || !carteras) return <Cargando />;
@@ -43,7 +44,7 @@ export function PersonasPage() {
       <div className="pildoras" role="group" aria-label="Filtrar por estado">
         {marcas.map(([id, n, uno, varios]) => <button key={id} type="button" className="pildora" aria-pressed={filtro === id} onClick={() => setFiltro(filtro === id ? null : id)}><b>{n}</b> {n === 1 ? uno : varios}</button>)}
       </div>
-      <Buscar valor={texto} alBuscar={setTexto} texto="Buscar por nombre o usuario" />
+      <Buscar valor={texto} alBuscar={(buscar) => cambiar({ buscar })} texto="Buscar por nombre o usuario" />
       {visibles.length === 0 ? <Vacio icono="pi-users" titulo="Nadie coincide"><p>Prueba con otro nombre o quita el filtro.</p></Vacio> : (
         <table className="rejilla">
           <thead><tr><th>Persona</th><th>Carteras</th><th>Cuenta</th><th>Sesión</th><th><span className="sr-only">Opciones</span></th></tr></thead>

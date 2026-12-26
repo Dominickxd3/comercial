@@ -14,7 +14,7 @@ export class PaqueteSql {
     const notas = await this.database.tieneColumna('dbo.PuntosEntrega', 'notas') ? 'p.notas' : 'CAST(NULL AS nvarchar(500)) AS notas';
     const suyos = `c.activo = 1 AND ${alcance(yo.rol, 'c')}`;
     const { recordsets } = await (await this.database.pool).request().input('yo', sql.Int, yo.id).query(`
-      SELECT v.id_cliente AS id, v.codigo, v.nombre, v.ruc, v.tipo, v.id_principal AS principalId, v.principal, v.cod_vendedor AS carteraCodigo, v.cartera, v.supervisor,
+      SELECT v.id_cliente AS id, v.nombre, COALESCE(v.codigo, v.ruc) AS documento, v.tipo, v.id_principal AS principalId, v.principal, v.cod_vendedor AS carteraCodigo, v.cartera, v.supervisor,
         v.puntos, v.fotos, v.contactos, v.es_nuevo AS nuevo, v.sin_punto AS sinPunto, v.por_confirmar AS porConfirmar, v.observado, v.sin_foto AS sinFoto,
         v.sin_contacto AS sinContacto, v.sin_principal AS sinPrincipal, v.completo, v.ultimo_cambio_utc AS ultimoCambio,
         c.direccion_guia AS direccionGuia, c.direccion_fiscal AS direccionFiscal, c.telefono1, c.telefono2, c.correo1, c.correo2,

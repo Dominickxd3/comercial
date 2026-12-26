@@ -3,12 +3,12 @@ export type EstadoPunto = 'BORRADOR' | 'CONFIRMADO' | 'OBSERVADO' | 'VALIDADO';
 export type Filtro = 'todos' | 'pendientes' | 'nuevos' | 'sin_punto' | 'sin_foto' | 'sin_contacto' | 'observados' | 'sin_clasificar' | 'sin_principal' | 'por_validar' | 'sin_actividad' | 'incompletos' | 'duplicados' | 'completos';
 
 export interface ClienteLista {
-  id: number; codigo: string | null; nombre: string; ruc: string | null; tipo: Tipo; principal: string | null; cartera: string | null;
+  id: number; nombre: string; documento: string | null; tipo: Tipo; principal: string | null; cartera: string | null;
   puntos: number; fotos: number; contactos: number; nuevo: boolean; sinPunto: boolean; porConfirmar: boolean; observado: boolean;
   sinFoto: boolean; sinContacto: boolean; sinPrincipal: boolean; completo: boolean; ultimoCambio: string | null;
 }
 export interface Cliente {
-  id: number; codigo: string | null; nombre: string; ruc: string | null; tipo: Tipo; cartera: string | null; supervisor: string | null;
+  id: number; nombre: string; documento: string | null; tipo: Tipo; cartera: string | null; supervisor: string | null;
   principalId: number | null; principal: string | null; nuevo: boolean; completo: boolean; direccionGuia: string | null; direccionFiscal: string | null;
   telefono1: string | null; telefono2: string | null; correo1: string | null; correo2: string | null;
   contacto1: string | null; contacto2: string | null; latitudErp: number | null; longitudErp: number | null;

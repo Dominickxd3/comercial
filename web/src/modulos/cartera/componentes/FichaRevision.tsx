@@ -25,7 +25,7 @@ export function FichaRevision({ ruta, version, cliente, puntos, fotos, contactos
       <div className="revision__principal">
         {puntos.length === 0 && (
           <section className="revision__punto">
-            <div className="bloque__cabecera"><h2>Punto de entrega</h2><span className="marca marca--pendiente">Sin registrar</span></div>
+            <div className="bloque__cabecera"><h2>Punto de entrega</h2><span className="marca marca--sin-registrar">Sin registrar</span></div>
             {editar ? panel(null) : <p className="revision__vacio"><i className="pi pi-map-marker" aria-hidden="true" /> El vendedor todavía no registró la ubicación ni las fotos</p>}
           </section>
         )}
@@ -35,11 +35,11 @@ export function FichaRevision({ ruta, version, cliente, puntos, fotos, contactos
       </div>
       <div className="revision__lado">
         <section>
-          <div className="bloque__cabecera"><h2>Información de contacto</h2><span className={`marca marca--${contactos.length ? 'listo' : 'pendiente'}`}>{contactos.length ? 'Registrado' : 'Sin registrar'}</span></div>
+          <div className="bloque__cabecera"><h2>Información de contacto</h2><span className={`marca marca--${contactos.length ? 'listo' : 'sin-registrar'}`}>{contactos.length ? 'Registrado' : 'Sin registrar'}</span></div>
           {contactos.length > 0 ? <ListaContactos contactos={contactos} puntos={puntos} /> : <p className="bloque__nota">Todavía no hay una persona de contacto.</p>}
         </section>
         <section><div className="bloque__cabecera"><h2>Historial de cambios</h2></div><Historial ruta={ruta} version={version} /></section>
-        <section><div className="bloque__cabecera"><h2>Datos del ERP</h2></div><DatosErp cliente={cliente} /></section>
+        <section><div className="bloque__cabecera"><h2>Datos de origen</h2></div><DatosErp cliente={cliente} /></section>
       </div>
     </div>
   );

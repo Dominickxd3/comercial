@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { api, ErrorApi, mensajeDe, SESION_CERRADA } from '../../../compartido/api/api';
+import { olvidarBorradores } from '../../../compartido/formulario/borrador';
 import type { Punto } from '../../../compartido/mapas/ubicacion';
 import { fijarCuenta, olvidarLecturas, recuperarSesion, respaldarSesion } from '../../../compartido/sinConexion/respaldo';
 
@@ -53,6 +54,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     salir: async () => {
       await api('/sesion/salir', { metodo: 'POST' }).catch(() => undefined);
       await olvidarLecturas();
+      olvidarBorradores();
       setEstado((antes) => ({ ...antes, usuario: null, aviso: null }));
     },
   }), [estado, leer]);

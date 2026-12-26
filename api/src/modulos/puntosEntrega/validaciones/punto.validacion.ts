@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-import { coordenadas, objeto, obligatorio, texto } from '../../../comun/validaciones/campos';
+import { coordenadas, objeto, obligatorio, sinSimbolos, texto } from '../../../comun/validaciones/campos';
 import type { DatosPunto } from '../tipos/punto';
 import { problemaLugar } from '../utilidades/lugares-peru';
 
@@ -16,12 +16,12 @@ export function parsePunto(value: unknown, completo = true): DatosPunto {
   const punto = coordenadas(raw.punto);
   if (completo && !punto) throw new BadRequestException('Falta el marcador en el mapa.');
   return {
-    nombre: obligatorio(raw.nombre, 'Nombre del punto', 100),
-    direccion: obligatorio(raw.direccion, 'Dirección', 250),
+    nombre: sinSimbolos(obligatorio(raw.nombre, 'Nombre del punto', 100), 'Nombre del punto', 'texto'),
+    direccion: sinSimbolos(obligatorio(raw.direccion, 'Dirección', 250), 'Dirección', 'direccion'),
     ...lugar,
-    referencia: exigir(raw.referencia, 'Referencia', 500),
+    referencia: sinSimbolos(exigir(raw.referencia, 'Referencia', 500), 'Referencia', 'texto'),
     horario: texto(raw.horario, 'Horario', 200),
-    notas: texto(raw.notas, 'Observaciones', 500),
+    notas: sinSimbolos(texto(raw.notas, 'Observaciones', 500), 'Observaciones', 'texto'),
     punto,
     google: google && { ...google, placeId: texto(objeto(raw.google).placeId, 'Lugar de Google', 300) },
     marcador: marcador && { direccion: texto(marcador.direccion, 'Dirección del marcador', 250), distrito: texto(marcador.distrito, 'Distrito del marcador', 60) },
@@ -30,8 +30,17 @@ export function parsePunto(value: unknown, completo = true): DatosPunto {
   };
 }
 
+/**
+ * Punto nuevo. Con `soloFoto` nace de una foto tomada antes que la ubicación: se guarda lo que haya y siempre sin marcador,
+ * así queda en borrador y no se puede confirmar hasta guardar la ubicación completa.
+ */
+export function parsePuntoNuevo(value: unknown): DatosPunto {
+  const raw = objeto(value);
+  return raw.soloFoto === true ? { ...parsePunto(raw, false), punto: null, google: null, marcador: null } : parsePunto(raw);
+}
+
 export function parseRevision(value: unknown): { valida: boolean; observacion: string | null } {
   const raw = objeto(value);
   if (typeof raw.valida !== 'boolean') throw new BadRequestException('Indica si el punto se valida o se observa.');
-  return { valida: raw.valida, observacion: raw.valida ? null : obligatorio(raw.observacion, 'Observación', 500) };
+  return { valida: raw.valida, observacion: raw.valida ? null : sinSimbolos(obligatorio(raw.observacion, 'Observación', 500), 'Observación', 'texto') };
 }

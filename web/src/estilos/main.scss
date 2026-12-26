@@ -4,6 +4,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+// Nada se sombrea en azul: ni el texto elegido, ni lo que toca el dedo, ni la parte activa de una fecha, ni lo que completa el navegador
+::selection { background: $line; color: $ink; }
+a, button, input, select, textarea, label, tr, li, summary { -webkit-tap-highlight-color: transparent; }
+input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: $line; color: $ink; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { box-shadow: inset 0 0 0 100px $surface; -webkit-text-fill-color: $ink; }
 body { margin: 0; background: $surface; color: $ink; font-family: $font-stack; font-size: 0.9375rem; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 .p-component { font-family: inherit; }
 // 16 px: con menos, el celular acerca la pantalla al tocar un campo
@@ -24,6 +29,16 @@ body { margin: 0; background: $surface; color: $ink; font-family: $font-stack; f
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid $line; border-radius: $radius; background: transparent; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
 
   i { font-size: 0.6875rem; }
+  // Cada estado con su ícono; si la etiqueta ya trae uno propio, se respeta
+  &--listo, &--pendiente, &--revision, &--error, &--sin-registrar, &--observado { &:not(:has(i))::before { font-family: primeicons; font-size: 0.75rem; font-weight: 400; line-height: 1; } }
+  &--listo:not(:has(i))::before { content: '\e909'; }
+  &--pendiente:not(:has(i))::before { content: '\e989'; }
+  &--revision:not(:has(i))::before { content: '\e940'; }
+  &--error:not(:has(i))::before { content: '\e90c'; }
+  &--sin-registrar:not(:has(i))::before { content: '\e90f'; }
+  &--observado:not(:has(i))::before { content: '\e922'; }
+  &--sin-registrar { color: $muted; }
+  &--observado { color: $pendiente; }
   &--listo { color: $listo; }
   &--pendiente { color: $pendiente; }
   &--revision { color: $revision; }

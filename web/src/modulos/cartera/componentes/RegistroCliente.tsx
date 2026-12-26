@@ -35,10 +35,10 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
   const ir = (id: Pestana, otro: string | null = nuevo ? null : pedido) => setParametros({ editar: id, ...(otro && { punto: otro }) }, { replace: true });
 
   const marca = {
-    ubicacion: !punto || punto.latitude === null ? { texto: 'Sin registrar', tono: 'pendiente' } : punto.estado === 'BORRADOR' ? { texto: 'Guardada, falta una foto', tono: 'listo' }
-      : punto.estado === 'OBSERVADO' ? { texto: 'Observado', tono: 'error' } : { texto: 'Registrada', tono: 'listo' },
-    fotografias: suyas.length ? { texto: suyas.length === 1 ? '1 foto' : `${suyas.length} fotos`, tono: 'listo' } : { texto: 'Sin registrar', tono: 'pendiente' },
-    contactos: contactos.length ? { texto: 'Registrado', tono: 'listo' } : { texto: 'Sin registrar', tono: 'pendiente' },
+    ubicacion: !punto || punto.latitude === null ? { texto: 'Sin registrar', tono: 'sin-registrar' } : punto.estado === 'BORRADOR' ? { texto: 'Guardada, falta una foto', tono: 'listo' }
+      : punto.estado === 'OBSERVADO' ? { texto: 'Observado', tono: 'observado' } : { texto: 'Registrada', tono: 'listo' },
+    fotografias: suyas.length ? { texto: suyas.length === 1 ? '1 foto' : `${suyas.length} fotos`, tono: 'listo' } : { texto: 'Sin registrar', tono: 'sin-registrar' },
+    contactos: contactos.length ? { texto: 'Registrado', tono: 'listo' } : { texto: 'Sin registrar', tono: 'sin-registrar' },
   };
 
   const hechos = PESTANAS.filter(({ id }) => marca[id].tono === 'listo').length;
@@ -62,7 +62,7 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
       <div className="pestanas" role="tablist" aria-label="Datos del cliente">
         {PESTANAS.map(({ id, texto, icono }) => (
           <button key={id} type="button" role="tab" className={`pestana--${marca[id].tono}`} id={`pestana-${id}`} aria-selected={id === pestana.id} aria-controls="panel-cliente" onClick={() => ir(id)}>
-            <i className={`pi ${marca[id].tono === 'listo' ? 'pi-check-circle' : marca[id].tono === 'error' ? 'pi-exclamation-circle' : icono}`} role="img" aria-label={marca[id].texto} /> {texto}
+            <i className={`pi ${marca[id].tono === 'listo' ? 'pi-check-circle' : marca[id].tono === 'observado' ? 'pi-exclamation-circle' : icono}`} role="img" aria-label={marca[id].texto} /> {texto}
           </button>
         ))}
       </div>
@@ -99,7 +99,7 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
       </section>
 
       <div className="ficha__extra">
-        <details className="plegado" open><summary><i className="pi pi-building" aria-hidden="true" />Datos del ERP<small>Solo lectura</small></summary><DatosErp cliente={cliente} /></details>
+        <details className="plegado" open><summary><i className="pi pi-building" aria-hidden="true" />Datos de origen<small>Solo lectura</small></summary><DatosErp cliente={cliente} /></details>
         <details className="plegado" open><summary><i className="pi pi-history" aria-hidden="true" />Historial de cambios</summary><Historial ruta={ruta} version={version} /></details>
       </div>
     </>

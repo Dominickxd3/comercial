@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { Skeleton } from 'primereact/skeleton';
 
+import { documento } from '../../../compartido/formato/documento';
 import { useDatos } from '../../../compartido/api/useDatos';
-import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
+import { cuenta } from '../../../compartido/formato/fechas';
 import { useCelular } from '../../../compartido/navegacion/useCelular';
 import { consulta, useFiltros } from '../../../compartido/navegacion/useFiltros';
 import { BotonExcel } from '../../../compartido/plantilla/BotonExcel';
@@ -53,16 +54,16 @@ export function ClientesPage() {
   return (
     <div className="modulo">
       <header className="modulo__titulo">
-        <div><h1>{vendedor ? 'Mis clientes' : 'Clientes'}</h1><p>{lista.datos ? cuenta(lista.datos.total, 'registro', 'registros') : 'Buscando…'}{resumen && ` · Datos del ERP: ${fechaHora(resumen.sincronizado)}`}</p></div>
+        <div><h1>{vendedor ? 'Mis clientes' : 'Clientes'}</h1><p>{lista.datos ? cuenta(lista.datos.total, 'registro', 'registros') : 'Buscando…'}</p></div>
         <BotonExcel ruta={`/exportacion/clientes?${pedido}`} nombre="clientes.xlsx" />
       </header>
       <div className="indicadores clientes__kpis">{kpi('pendientes', 'Pendientes')}{kpi('sin_clasificar', 'Sin clasificar')}</div>
       <div className="modulo__barra clientes__barra">
-        <Buscar valor={buscar} texto="Buscar cliente, RUC o correlativo" alBuscar={(texto) => cambiar({ buscar: texto })} />
+        <Buscar valor={buscar} texto="Buscar cliente, RUC o DNI" alBuscar={(texto) => cambiar({ buscar: texto })} />
         <Button severity="secondary" icon="pi pi-sliders-h" label={puestos.length ? `Filtros (${puestos.length})` : 'Filtros'} aria-haspopup="dialog" onClick={() => setAbrirFiltros(true)} />
       </div>
       {puestos.length > 0 && <div className="pildoras">{puestos.map(([clave, texto]) => <button key={clave} type="button" className="pildora" aria-label={`Quitar el filtro ${texto}`} onClick={() => quitar(clave)}>{texto} <i className="pi pi-times" aria-hidden="true" /></button>)}</div>}
-      {filtro === 'duplicados' && <p className="modulo__nota">Comparten el mismo RUC o DNI. Se muestran para revisarlos: el portal no los une, porque el ERP los maneja por separado.</p>}
+      {filtro === 'duplicados' && <p className="modulo__nota">Comparten el mismo RUC o DNI. Se muestran para revisarlos: el portal no los une, porque son registros separados.</p>}
 
       {lista.error && !lista.datos && <ErrorCarga texto={lista.error} reintentar={lista.recargar} />}
       {lista.cargando && <div className="clientes__lista clientes__lista--una" role="status" aria-label="Cargando clientes">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} height="56px" />)}</div>}
@@ -77,7 +78,7 @@ export function ClientesPage() {
               {lista.datos.clientes.map((cliente) => (
                 <tr key={cliente.id} className="rejilla__abre" aria-selected={abierto === cliente.id} onClick={() => abrir(cliente.id)}>
                   <td className="rejilla__principal"><span className="rejilla__dos"><strong>{cliente.nombre} {cliente.nuevo && <span className="marca marca--nuevo">Nuevo</span>}</strong>
-                    <small>{[String(cliente.id).padStart(6, '0'), cliente.principal ? `Tercero de ${cliente.principal}` : TIPO[cliente.tipo], filtro === 'duplicados' && cliente.ruc].filter(Boolean).join(' · ')}</small></span></td>
+                    <small>{[cliente.principal ? `Tercero de ${cliente.principal}` : TIPO[cliente.tipo], filtro === 'duplicados' && documento(cliente.documento)].filter(Boolean).join(' · ')}</small></span></td>
                   {!vendedor && <td data-titulo="Cartera">{cliente.cartera ?? 'Sin cartera'}</td>}
                   {Object.entries(situaciones(cliente)).map(([nombre, estado]) => <td key={nombre} data-titulo={nombre}><span className={`punto-estado punto-estado--${estado}`} title={TEXTO[estado]}><span>{TEXTO[estado]}</span></span></td>)}
                   <td className="rejilla__abrir"><button type="button" aria-label={`Abrir ${cliente.nombre}`}><i className="pi pi-chevron-right" aria-hidden="true" /></button></td>

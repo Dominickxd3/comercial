@@ -121,14 +121,22 @@
   small { color: $muted; }
   p { margin: 8px 0; }
 }
-.casilla--vacia {
-  place-content: center; justify-items: center; min-height: 240px; padding: 20px 12px; border: 1px dashed #b5b5b5; border-radius: $radius; text-align: center;
-  > i { color: $muted; font-size: 1.5rem; }
+.casilla--nueva {
+  padding: 16px; border: 1px dashed #b5b5b5; border-radius: $radius;
+  > strong { display: flex; align-items: center; gap: 8px; }
+  > label { margin-top: 8px; font-size: 0.875rem; }
 }
 .casilla__acciones {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
   label { gap: 8px; font-weight: 600; cursor: pointer; &:focus-within { outline: 2px solid $ink; outline-offset: 2px; } }
   input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 }
-.casilla--vacia .casilla__acciones { justify-content: center; }
 .p-image-mask img.p-image-preview { width: auto; height: auto; max-width: 94vw; max-height: 84dvh; }
+
+.camara { display: grid; gap: 16px; }
+.camara__vista {
+  position: relative; display: grid; overflow: hidden; aspect-ratio: 16 / 9; border-radius: $radius; background: $soft;
+  video, img { width: 100%; height: 100%; object-fit: contain; }
+  p { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 16px; color: $muted; text-align: center; }
+}
+.camara__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

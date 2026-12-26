@@ -42,7 +42,7 @@ export class CarteraSql extends CarteraRepositorio {
     const peticion = await this.peticion(yo);
     const donde = this.donde(peticion, yo, consulta);
     const { recordset } = await peticion.input('desde', sql.Int, (consulta.pagina - 1) * POR_PAGINA).query<{ total: number }>(`
-      SELECT COUNT(*) OVER () AS total, v.id_cliente AS id, v.codigo, v.nombre, v.ruc, v.tipo, v.principal, v.cartera, v.puntos, v.fotos, v.contactos,
+      SELECT COUNT(*) OVER () AS total, v.id_cliente AS id, v.nombre, COALESCE(v.codigo, v.ruc) AS documento, v.tipo, v.principal, v.cartera, v.puntos, v.fotos, v.contactos,
         v.es_nuevo AS nuevo, v.sin_punto AS sinPunto, v.por_confirmar AS porConfirmar, v.observado, v.sin_foto AS sinFoto,
         v.sin_contacto AS sinContacto, v.sin_principal AS sinPrincipal, v.completo, v.ultimo_cambio_utc AS ultimoCambio
       FROM dbo.vw_ClientesCartera v WHERE ${donde}
@@ -56,7 +56,7 @@ export class CarteraSql extends CarteraRepositorio {
     const { recordset } = await peticion.input('cuenta', sql.VarChar(150), yo.cuenta).input('sesion', sql.UniqueIdentifier, yo.sesion)
       .input('ip', sql.VarChar(45), origen.ip).input('navegador', sql.NVarChar(300), origen.navegador).query<FilaExcel>(`
         SET NOCOUNT ON;
-        SELECT v.codigo, v.nombre, v.ruc, v.tipo, v.principal, v.cartera, v.supervisor, v.puntos, v.fotos, v.contactos, v.sin_punto AS sinPunto,
+        SELECT v.nombre, COALESCE(v.codigo, v.ruc) AS documento, v.tipo, v.principal, v.cartera, v.supervisor, v.puntos, v.fotos, v.contactos, v.sin_punto AS sinPunto,
           v.sin_foto AS sinFoto, v.sin_contacto AS sinContacto, v.completo, v.ultimo_cambio_utc AS ultimoCambio
         FROM dbo.vw_ClientesCartera v WHERE ${donde} ORDER BY v.nombre, v.id_cliente;
         DECLARE @filas int = @@ROWCOUNT;
@@ -100,7 +100,7 @@ export class CarteraSql extends CarteraRepositorio {
 
   async cliente(yo: Persona, clienteId: number): Promise<object | null> {
     const { recordset } = await (await this.peticion(yo)).input('cliente', sql.Int, clienteId).query<object>(`
-      SELECT c.id_cliente AS id, c.codigo, c.nombre, c.ruc, v.tipo, v.cartera, v.supervisor, v.id_principal AS principalId, v.principal, v.es_nuevo AS nuevo, v.completo,
+      SELECT c.id_cliente AS id, c.nombre, COALESCE(c.codigo, c.ruc) AS documento, v.tipo, v.cartera, v.supervisor, v.id_principal AS principalId, v.principal, v.es_nuevo AS nuevo, v.completo,
         c.direccion_guia AS direccionGuia, c.direccion_fiscal AS direccionFiscal, c.telefono1, c.telefono2, c.correo1, c.correo2,
         c.contacto1, c.contacto2, c.latitud_erp AS latitudErp, c.longitud_erp AS longitudErp
       FROM dbo.ClientesERP c INNER JOIN dbo.vw_ClientesCartera v ON v.id_cliente = c.id_cliente
@@ -113,8 +113,8 @@ export class CarteraSql extends CarteraRepositorio {
     const { cartera, tipo, supervisor, vendedor, principal, filtro = 'todos', texto = '' } = consulta;
     peticion.input('cartera', sql.VarChar(3), cartera).input('tipo', sql.VarChar(14), tipo).input('supervisor', sql.VarChar(3), supervisor)
       .input('vendedor', sql.VarChar(150), vendedor).input('principal', sql.Int, principal);
-    // Solo letras y números: así ningún comodín de LIKE llega desde la búsqueda
-    const palabras = texto.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean).slice(0, 6);
+    // Solo letras y números, y el símbolo con que termina un documento («40000001=»): así ningún comodín de LIKE llega desde la búsqueda
+    const palabras = (texto.match(/\d{6,}[=*/.+-](?=\s|$)|[\p{L}\p{N}]+/gu) ?? []).slice(0, 6);
     return [
       alcance(yo.rol, 'v'), enCartera(cartera, 'v'), DE_TIPO, '(@supervisor IS NULL OR v.cod_supervisor = @supervisor)',
       '(@principal IS NULL OR v.id_principal = @principal)', vendedor === null ? '1 = 1' : DE_VENDEDOR,

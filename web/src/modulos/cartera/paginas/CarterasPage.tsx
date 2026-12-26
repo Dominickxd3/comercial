@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { InputText } from 'primereact/inputtext';
 import { Skeleton } from 'primereact/skeleton';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta } from '../../../compartido/formato/fechas';
 import { ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
@@ -34,7 +35,7 @@ export function CarterasPage() {
       {carteras.length > 8 && (
         <div className="clientes__buscar">
           <i className="pi pi-search" aria-hidden="true" />
-          <InputText type="search" value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Buscar cartera por nombre o código" aria-label="Buscar cartera" maxLength={100} />
+          <InputText type="search" value={texto} {...escribir('texto', setTexto)} placeholder="Buscar cartera por nombre o código" aria-label="Buscar cartera" maxLength={100} />
         </div>
       )}
       {error && !datos && <ErrorCarga texto={error} reintentar={recargar} />}

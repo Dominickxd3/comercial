@@ -18,7 +18,7 @@ export class RevisionSql {
   constructor(private readonly database: DatabaseService) {}
 
   async bandeja(yo: Persona, { situacion, buscar, cartera, pagina }: ConsultaRevision): Promise<object> {
-    const base = `SELECT p.id_punto AS id, p.id_cliente AS clienteId, v.nombre AS cliente, v.codigo, v.cartera, p.nombre AS punto, p.direccion, p.distrito,
+    const base = `SELECT p.id_punto AS id, p.id_cliente AS clienteId, v.nombre AS cliente, v.cartera, p.nombre AS punto, p.direccion, p.distrito,
         ${SITUACION} AS situacion, p.observacion, p.modificado_utc AS modificado, u.nombre AS persona,
         (SELECT COUNT(*) FROM dbo.Fotos f WHERE f.id_punto = p.id_punto AND f.activo = 1) AS fotos
       FROM dbo.PuntosEntrega p INNER JOIN dbo.vw_ClientesCartera v ON v.id_cliente = p.id_cliente INNER JOIN dbo.Usuarios u ON u.id_usuario = p.modificado_por

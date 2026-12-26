@@ -21,6 +21,13 @@ export function obligatorio(value: unknown, campo: string, max: number): string 
   return limpio;
 }
 
+/** Lo mismo que deja escribir la web, comprobado aquí: letras y números, y en una dirección los signos con que se escribe. */
+const PERMITIDO = { letras: /^[\p{L}\p{M}\s]*$/u, texto: /^[\p{L}\p{M}\d\s]*$/u, direccion: /^[\p{L}\p{M}\d\s.,/°º-]*$/u };
+export function sinSimbolos<T extends string | null>(valor: T, campo: string, tipo: keyof typeof PERMITIDO): T {
+  if (valor !== null && !PERMITIDO[tipo].test(valor)) throw new BadRequestException(`${campo}: ${tipo === 'letras' ? 'escribe solo letras' : 'escribe solo letras y números, sin símbolos'}.`);
+  return valor;
+}
+
 export function coordenadas(value: unknown): Coordenadas | null {
   if (value === undefined || value === null) return null;
   const { latitude, longitude } = objeto(value);

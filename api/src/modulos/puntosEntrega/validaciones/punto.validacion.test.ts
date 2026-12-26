@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parsePunto, parseRevision } from './punto.validacion';
+import { parsePunto, parsePuntoNuevo, parseRevision } from './punto.validacion';
 
 const COMPLETO = { nombre: 'Local', direccion: 'Av. Uno', departamento: 'Lima', provincia: 'Lima', distrito: 'Ate', referencia: 'Portón azul', punto: { latitude: -12, longitude: -77 } };
 
@@ -21,4 +21,10 @@ test('punto: limpia el nombre y revisa las coordenadas', () => {
 test('observar pide explicar qué corregir; validar no', () => {
   assert.throws(() => parseRevision({ valida: false }), /observación/);
   assert.deepEqual(parseRevision({ valida: true, observacion: 'x' }), { valida: true, observacion: null });
+});
+
+test('una foto puede ir antes que la ubicación, pero ese punto no lleva marcador y no se confirma', () => {
+  const punto = parsePuntoNuevo({ soloFoto: true, nombre: 'Local', direccion: 'Av. Uno', punto: { latitude: -12, longitude: -77 } });
+  assert.deepEqual([punto.punto, punto.distrito], [null, null]);
+  assert.throws(() => parsePuntoNuevo({ nombre: 'Local', direccion: 'Av. Uno' }), /departamento/);
 });

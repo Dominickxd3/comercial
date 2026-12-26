@@ -8,7 +8,7 @@ import { Guardado } from '../../auditoria/decoradores/guardado.decorator';
 import type { Contexto } from '../../auditoria/tipos/registro';
 import { evaluarUbicacion } from '../utilidades/evaluar-ubicacion';
 import { PuntosService } from '../servicios/puntos.service';
-import { parsePunto, parseRevision } from '../validaciones/punto.validacion';
+import { parsePunto, parsePuntoNuevo, parseRevision } from '../validaciones/punto.validacion';
 
 const cliente = (id: string) => parseId(id, 'El cliente');
 const punto = (id: string) => parseId(id, 'El punto');
@@ -25,7 +25,7 @@ export class PuntosController {
   @Post()
   @ApiOperation({ summary: 'Registrar un punto (queda como borrador hasta confirmarlo)' })
   async crear(@Guardado() contexto: Contexto, @Param('id') id: string, @Body() body: unknown) {
-    return { id: await this.puntos.crear(contexto, cliente(id), parsePunto(body)) };
+    return { id: await this.puntos.crear(contexto, cliente(id), parsePuntoNuevo(body)) };
   }
 
   @Post('evaluacion')

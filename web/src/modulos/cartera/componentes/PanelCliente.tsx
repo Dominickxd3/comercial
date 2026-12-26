@@ -26,7 +26,7 @@ export function PanelCliente({ id, alCerrar, alCambiar, alVerTerceros }: Props) 
     <VentanaFlotante ancho="grande" alCerrar={alCerrar} titulo={(
       <>
         <strong>{datos?.cliente.nombre ?? 'Cliente'}</strong>
-        <small>{datos ? [String(id).padStart(6, '0'), TIPO[datos.cliente.tipo], datos.cliente.cartera ?? 'Sin cartera'].join(' · ') : 'Abriendo…'}</small>
+        <small>{datos ? [TIPO[datos.cliente.tipo], datos.cliente.cartera ?? 'Sin cartera'].join(' · ') : 'Abriendo…'}</small>
       </>
     )}>
       {error && !datos && <ErrorCarga texto={error} reintentar={recargar} />}

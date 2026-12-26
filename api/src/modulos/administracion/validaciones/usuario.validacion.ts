@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 import { type Rol, ROLES } from '../../../comun/tipos/persona';
-import { CORREO, objeto, obligatorio, texto } from '../../../comun/validaciones/campos';
+import { CORREO, objeto, obligatorio, sinSimbolos, texto } from '../../../comun/validaciones/campos';
 import { type CambioEstado, ESTADOS_CUENTA, type UsuarioCambio, type UsuarioNuevo } from '../tipos/usuario';
 
 function parseCarteras(value: unknown): string[] {
@@ -38,7 +38,7 @@ export function parseEstado(value: unknown): CambioEstado {
   const raw = objeto(value);
   const estado = ESTADOS_CUENTA.find((valor) => valor === raw.estado);
   if (!estado) throw new BadRequestException('El estado de la cuenta no es válido.');
-  return { estado, motivo: texto(raw.motivo, 'Motivo', 200) };
+  return { estado, motivo: sinSimbolos(texto(raw.motivo, 'Motivo', 200), 'Motivo', 'texto') };
 }
 
 export function parseUsuarioCambio(value: unknown): UsuarioCambio {

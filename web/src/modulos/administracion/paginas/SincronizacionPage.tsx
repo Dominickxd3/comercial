@@ -49,7 +49,7 @@ export function SincronizacionPage() {
               const [texto, tono] = MARCA[cambio.tipo] ?? [cambio.tipo, ''];
               return (
                 <tr key={cambio.id}>
-                  <td className="rejilla__principal"><span className="rejilla__dos"><strong>{cambio.cliente}</strong><small>{String(cambio.clienteId).padStart(6, '0')}</small></span></td>
+                  <td className="rejilla__principal"><strong>{cambio.cliente}</strong></td>
                   <td data-titulo="Cambio"><span className={`marca marca--${tono}`}>{texto}</span></td>
                   <td data-titulo="Antes">{cambio.antes ?? '—'}</td><td data-titulo="Ahora">{cambio.despues ?? '—'}</td><td data-titulo="Fecha">{fechaHora(cambio.fecha)}</td>
                 </tr>

@@ -1,5 +1,5 @@
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
-import { DIAS, escribirHorario, type Horario, horas, leerHorario, SIN_HORARIO } from '../utilidades/horario';
+import { DIAS, escribirHorario, type Horario, horaEscrita, horas, leerHorario, SIN_HORARIO } from '../utilidades/horario';
 
 /** Días y horas en que el cliente recibe. Se elige tocando; se guarda como una frase. */
 export function CampoHorario({ value, onChange }: { value: string; onChange: (texto: string) => void }) {
@@ -25,9 +25,9 @@ export function CampoHorario({ value, onChange }: { value: string; onChange: (te
       </div>
       <div className="horario__horas">
         <div className="campo"><label htmlFor="p-desde">Desde</label>
-          <CampoLista id="p-desde" reloj vaciable value={desde} opciones={horas()} empezarEn="06:00" guia="Escoger hora" onChange={(hora) => cambiar({ desde: hora })} /></div>
+          <CampoLista id="p-desde" reloj vaciable value={desde} opciones={horas('', desde)} libre={horaEscrita} empezarEn="06:00" guia="Escribe o elige la hora" onChange={(hora) => cambiar({ desde: hora })} /></div>
         <div className="campo"><label htmlFor="p-hasta">Hasta</label>
-          <CampoLista id="p-hasta" reloj vaciable value={hasta} opciones={horas(desde)} empezarEn={desde ? undefined : '12:00'} guia="Escoger hora" onChange={(hora) => cambiar({ hasta: hora })} /></div>
+          <CampoLista id="p-hasta" reloj vaciable value={hasta} opciones={horas(desde, hasta)} libre={(texto) => horaEscrita(texto, desde)} empezarEn={desde ? undefined : '12:00'} guia="Escribe o elige la hora" onChange={(hora) => cambiar({ hasta: hora })} /></div>
       </div>
       {value && <p className="horario__resumen" role="status"><i className="pi pi-clock" aria-hidden="true" /><span>{value}</span><button type="button" onClick={() => onChange('')}>Quitar</button></p>}
     </fieldset>

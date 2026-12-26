@@ -33,7 +33,7 @@
     i { font-size: 0.9375rem; }
   }
   .pestana--listo { color: $listo;  }
-  .pestana--error { color: $error;  }
+  .pestana--observado { color: $pendiente;  }
   [aria-selected='true'] { background: $activo; color: $ink; &:hover { background: $activo; } }
   @media (max-width: 599px) { gap: 6px; button { flex: 1 1 auto; padding: 0 8px; gap: 5px; font-size: 0.875rem; } }
 }

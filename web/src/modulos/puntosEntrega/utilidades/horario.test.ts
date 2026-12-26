@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { filtrar } from '../../../compartido/formulario/filtrar';
-import { escribirHorario, horas, leerHorario, SIN_HORARIO } from './horario';
+import { escribirHorario, horaEscrita, horas, leerHorario, SIN_HORARIO } from './horario';
 
 test('el horario se guarda como una frase y se vuelve a leer igual', () => {
   const casos: [string, Parameters<typeof escribirHorario>[0]][] = [
@@ -28,6 +28,18 @@ test('las horas van de media en media; el cierre empieza después de la apertura
   assert.equal(horas('23:30')[0]!.value, '00:00');
   assert.deepEqual(filtrar(horas(), '6pm').map(({ value }) => value), ['18:00', '18:30']);
   assert.deepEqual(filtrar(horas(), '18:30').map(({ value }) => value), ['18:30']);
+});
+
+test('se puede escribir cualquier hora', () => {
+  const de = (texto: string, despuesDe?: string) => horaEscrita(texto, despuesDe).map(({ value }) => value);
+  assert.deepEqual(de('4:22'), ['04:22', '16:22']);
+  assert.deepEqual(de('422'), ['04:22', '16:22']);
+  assert.deepEqual(de('4:22', '06:15'), ['16:22', '04:22']);
+  assert.deepEqual([de('16:22'), de('1622'), de('4.22 pm'), de('4:22 p. m.'), de('4pm'), de('0:05')].flat(), ['16:22', '16:22', '16:22', '16:22', '16:00', '00:05']);
+  assert.deepEqual(de('12:10'), ['12:10', '00:10']);
+  assert.deepEqual([...de('4:2'), ...de('25:00'), ...de('4:75'), ...de('16 pm'), ...de('hola')], []);
+  assert.equal(horas('', '04:22').length, 49);
+  assert.equal(leerHorario('De 4:22 a. m. a 11:07 a. m.')?.desde, '04:22');
 });
 
 test('lo escrito a mano de otra forma se respeta', () => {

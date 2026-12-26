@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { type PlaceResult, searchPlaces, type Sugerencia } from '../servicios/lugares.service';
 import { placeErrorText } from '../utilidades/place-errors';
 
@@ -54,7 +55,7 @@ export function Buscador({ inicial, enfocar = false, alElegir }: { inicial: stri
       <div className={`buscador__caja ${abierto ? 'buscador__caja--abierta' : ''}`}>
         <div className="buscador__fila">
           <input id="buscar-lugar" type="text" autoFocus={enfocar} value={texto} placeholder="Busca en Google Maps" maxLength={200} enterKeyHint="search" autoComplete="off"
-            onChange={(event) => setTexto(event.target.value)}
+            {...escribir('direccion', setTexto)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') { event.preventDefault(); void buscar(); }
               if (event.key === 'Escape') setEstado(null);

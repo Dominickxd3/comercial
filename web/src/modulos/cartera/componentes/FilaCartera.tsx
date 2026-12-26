@@ -9,7 +9,7 @@ export function FilaCartera({ cartera: { codigo, nombre, clientes, nuevos, compl
       <Link to="/clientes" state={{ filtros: { cartera: codigo } }} className="cliente cliente--cartera">
         <span className="cliente__datos">
           <strong title={nombre ?? undefined}>{nombre ?? 'Sin cartera'}</strong>
-          <small>{nombre ? `Cartera ${codigo}` : 'El ERP no les asignó vendedor'} · {cuenta(clientes, 'cliente', 'clientes')}</small>
+          <small>{nombre ? `Cartera ${codigo}` : 'Sin vendedor asignado'} · {cuenta(clientes, 'cliente', 'clientes')}</small>
         </span>
         <span className="cliente__estado">
           {nuevos > 0 && <span className="marca marca--nuevo">{cuenta(nuevos, 'nuevo', 'nuevos')}</span>}

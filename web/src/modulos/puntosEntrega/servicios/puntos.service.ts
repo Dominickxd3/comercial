@@ -1,3 +1,4 @@
+import { limpiar } from '../../../compartido/formulario/escribir';
 import { api } from '../../../compartido/api/api';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
 import type { Cliente, Evaluacion, Foto, Punto } from '../../cartera/tipos/cliente';
@@ -16,7 +17,7 @@ export interface DatosPunto {
 
 /** La dirección es obligatoria en la base; esta marca a un punto que nació con sus fotos, antes que su dirección. */
 export const SIN_DIRECCION = 'Dirección por completar';
-export const direccionErp = (cliente: Cliente): string => cliente.direccionGuia ?? cliente.direccionFiscal ?? '';
+export const direccionErp = (cliente: Cliente): string => limpiar('direccion', cliente.direccionGuia ?? cliente.direccionFiscal ?? '');
 
 const coordenadas = (latitude: number | null, longitude: number | null): Coordenadas | null =>
   (latitude === null || longitude === null ? null : { latitude, longitude });
@@ -28,8 +29,8 @@ export function datosDe(punto: Punto | null, cliente: Cliente, primero: boolean)
   }
   const google = coordenadas(punto.googleLatitude, punto.googleLongitude);
   return {
-    nombre: punto.nombre, direccion: punto.direccion === SIN_DIRECCION ? '' : punto.direccion, departamento: punto.departamento, provincia: punto.provincia,
-    distrito: punto.distrito, referencia: punto.referencia ?? '', horario: punto.horario ?? '', notas: punto.notas ?? '', principal: punto.principal,
+    nombre: limpiar('texto', punto.nombre), direccion: punto.direccion === SIN_DIRECCION ? '' : limpiar('direccion', punto.direccion), departamento: punto.departamento, provincia: punto.provincia,
+    distrito: punto.distrito, referencia: limpiar('texto', punto.referencia ?? ''), horario: punto.horario ?? '', notas: limpiar('texto', punto.notas ?? ''), principal: punto.principal,
     punto: coordenadas(punto.latitude, punto.longitude), google: google && { ...google, placeId: null },
     marcador: punto.direccionMarcador || punto.distritoMarcador ? { direccion: punto.direccionMarcador, distrito: punto.distritoMarcador } : null,
     // Si se guardó con diferencias es porque alguien las aceptó

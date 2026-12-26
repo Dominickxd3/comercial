@@ -1,12 +1,13 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Toast } from 'primereact/toast';
 
 import { api, REFRESCAR, SESION_CERRADA } from '../../../compartido/api/api';
+import { useAvisos } from '../../../compartido/avisos/AvisosContext';
+import { destinoDe } from '../utilidades/destino';
 import { prepararSonido, sonar } from '../utilidades/sonido';
 import './tiempo-real.scss';
 
-export interface Novedad { id: string; fecha: string; nivel: 'info' | 'success' | 'warn' | 'error'; titulo: string; texto: string; clienteId: number | null; propia: boolean; alerta: boolean }
+export interface Novedad { id: string; fecha: string; nivel: 'info' | 'success' | 'warn' | 'error'; titulo: string; texto: string; clienteId: number | null; accion: string; persona: string | null; propia: boolean; alerta: boolean }
 export interface Presente { nombre: string; rol: string; desde: string }
 type Mensaje = { tipo: 'novedades'; novedades: Novedad[] } | { tipo: 'presentes'; personas: Presente[] };
 
@@ -25,7 +26,7 @@ const unir = (nuevas: Novedad[], antes: Novedad[]): Novedad[] =>
 /** Conexión WebSocket con el servidor: refresca la pantalla, muestra el aviso y suena. Si se cae, vuelve a conectar sola. */
 export function TiempoRealProvider({ cuenta, children }: { cuenta: string; children: ReactNode }) {
   const navegar = useNavigate();
-  const toast = useRef<Toast>(null);
+  const { novedad, quitar } = useAvisos();
   const clave = `gpc.visto.${cuenta}`;
   const [enVivo, setEnVivo] = useState(false);
   const [novedades, setNovedades] = useState<Novedad[]>([]);
@@ -39,13 +40,12 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
     const alertas = lista.filter(({ propia, alerta }) => !propia && alerta);
     if (alertas.length === 0) return;
     sonar(alertas.some(({ nivel }) => nivel === 'warn' || nivel === 'error'));
-    // Muchos a la vez se resumen: tapar la pantalla no ayuda a nadie
-    if (alertas.length > 3) { toast.current?.show({ severity: 'info', summary: `${alertas.length} novedades`, detail: 'Míralas en Notificaciones.', life: 6_000 }); return; }
-    for (const { nivel, titulo, texto, clienteId } of alertas) {
-      toast.current?.show({ severity: nivel, life: nivel === 'warn' || nivel === 'error' ? 10_000 : 6_000, summary: titulo, detail: clienteId === null ? texto
-        : <>{texto}<button type="button" className="toast-ver" onClick={() => { toast.current?.clear(); ir.current(`/clientes/${clienteId}`); }}>Ver cliente</button></> });
-    }
-  }, []);
+    // Varios a la vez se resumen en uno: tapar la pantalla no ayuda a nadie
+    const [una] = alertas;
+    if (alertas.length > 1 || !una) { novedad({ nivel: 'info', titulo: `${alertas.length} novedades`, detalle: 'Míralas en Notificaciones.' }); return; }
+    const { a, filtros, texto } = destinoDe(una);
+    novedad({ nivel: una.nivel, titulo: una.titulo, detalle: <>{una.texto}<button type="button" className="toast-ver" onClick={() => { quitar(); ir.current(a, { state: filtros && { filtros } }); }}>{texto}</button></> });
+  }, [novedad, quitar]);
 
   useEffect(prepararSonido, []);
   useEffect(() => {
@@ -116,7 +116,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
     try { localStorage.setItem(clave, ahora); } catch { /* solo dura esta visita */ }
   }, [clave]);
   const valor = useMemo(() => ({ enVivo, novedades, incompletos, presentes, marcarVistas, sinVer: novedades.filter(({ fecha }) => fecha > visto).length }), [enVivo, novedades, incompletos, presentes, marcarVistas, visto]);
-  return <Contexto.Provider value={valor}><Toast ref={toast} position="top-right" className="toast-novedades" />{children}</Contexto.Provider>;
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
 export function useTiempoReal(): TiempoReal {

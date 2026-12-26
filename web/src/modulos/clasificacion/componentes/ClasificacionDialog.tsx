@@ -4,6 +4,7 @@ import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Message } from 'primereact/message';
 
+import { limpiar } from '../../../compartido/formulario/escribir';
 import { api, mensajeDe } from '../../../compartido/api/api';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
@@ -61,9 +62,9 @@ export function ClasificacionDialog({ ruta, clienteId, datos, alCerrar, alGuarda
         {tipo === 'TERCERO' && (
           <div className="campo">
             <label htmlFor="k-principal">Su cliente principal</label>
-            <AutoComplete inputId="k-principal" value={(principal ?? "") as ClienteBreve | string} suggestions={opciones} field="nombre" dropdown delay={300} minLength={2} placeholder="Buscar por nombre, código o RUC"
+            <AutoComplete inputId="k-principal" value={(principal ?? "") as ClienteBreve | string} suggestions={opciones} field="nombre" dropdown delay={300} minLength={2} placeholder="Buscar por nombre, RUC o DNI"
               showEmptyMessage emptyMessage="Ningún cliente principal coincide" appendTo="self" dropdownIcon="pi pi-chevron-down" completeMethod={({ query }) => void buscar(query)}
-              onChange={({ value }) => { setPrincipal(value as ClienteBreve | string | null); setError(null); }}
+              onChange={({ value }: { value: ClienteBreve | string | null }) => { setPrincipal(typeof value === 'string' ? limpiar('texto', value) : value); setError(null); }}
               itemTemplate={(item: ClienteBreve) => <span className="tipos__principal"><strong>{item.nombre}</strong><small>{item.cartera ?? 'Sin cartera'}</small></span>} />
             <small className="ayuda">Solo aparecen los clasificados como principal. Si todavía no lo sabes, déjalo vacío.</small>
           </div>

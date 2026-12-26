@@ -6,6 +6,7 @@ import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 import { SelectButton } from 'primereact/selectbutton';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { api, mensajeDe } from '../../../compartido/api/api';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
@@ -80,9 +81,9 @@ export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, di
             {conGoogle ? (
               <>
                 <div className="campo"><label htmlFor="a-correo">Correo de Google</label>
-                  <InputText id="a-correo" type="email" value={cuenta} onChange={(event) => setCuenta(event.target.value)} maxLength={150} required autoCapitalize="none" autoComplete="off" /></div>
+                  <InputText id="a-correo" type="email" value={cuenta} {...escribir('correo', setCuenta)} maxLength={150} required autoCapitalize="none" autoComplete="off" /></div>
                 <div className="campo"><label htmlFor="a-nombre">Nombre completo</label>
-                  <InputText id="a-nombre" value={nombre} onChange={(event) => setNombre(event.target.value)} maxLength={150} required autoComplete="off" /></div>
+                  <InputText id="a-nombre" value={nombre} {...escribir('letras', setNombre)} maxLength={150} required autoComplete="off" /></div>
               </>
             ) : (
               <div className="campo"><label htmlFor="a-cuenta">Usuario del ERP</label>

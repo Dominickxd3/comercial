@@ -34,9 +34,9 @@ export function dePaquete({ clientes, puntos, contactos, fotos }: Paquete, ruta:
   if (!ruta.startsWith('/clientes?')) return null;
   const pedido = new URLSearchParams(ruta.slice(ruta.indexOf('?')));
   const [cartera, tipo, filtro] = [pedido.get('cartera'), pedido.get('tipo'), FILTRO[pedido.get('filtro') ?? '']];
-  const palabras = simple(pedido.get('q') ?? '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const palabras = simple(pedido.get('q') ?? '').match(/\d{6,}[=*/.+-](?=\s|$)|[\p{L}\p{N}]+/gu) ?? [];
   const elegidos = clientes.filter((c) => (!cartera || (c.carteraCodigo ?? 'sin') === cartera) && (!tipo || c.tipo === tipo) && (!filtro || filtro(c))
-    && palabras.every((palabra) => simple(`${c.nombre} ${c.codigo ?? ''} ${c.ruc ?? ''}`).includes(palabra)));
+    && palabras.every((palabra) => simple(`${c.nombre} ${c.documento ?? ''}`).includes(palabra)));
   const desde = (Math.max(1, Number(pedido.get('pagina')) || 1) - 1) * POR_PAGINA;
   return { total: elegidos.length, clientes: elegidos.slice(desde, desde + POR_PAGINA) };
 }

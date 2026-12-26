@@ -5,6 +5,7 @@ import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import type { MenuItem } from 'primereact/menuitem';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { api } from '../../../compartido/api/api';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
@@ -23,7 +24,7 @@ function SuspenderDialog({ persona, alCerrar, aplicar }: { persona: Persona; alC
     <Dialog visible header={`Suspender a ${persona.nombre}`} onHide={alCerrar} draggable={false} className="ventana">
       <form className="ventana__campos" onSubmit={(event) => { event.preventDefault(); setEnviando(true); void aplicar(motivo.trim()).finally(() => setEnviando(false)); }}>
         <p className="ventana__erp">Se cerrará su sesión y no podrá ingresar hasta que lo habilites. Su historial se conserva.</p>
-        <div className="campo"><label htmlFor="s-motivo">Motivo <small>(opcional)</small></label><InputText id="s-motivo" value={motivo} maxLength={200} onChange={(event) => setMotivo(event.target.value)} /></div>
+        <div className="campo"><label htmlFor="s-motivo">Motivo <small>(opcional)</small></label><InputText id="s-motivo" value={motivo} maxLength={200} {...escribir('texto', setMotivo)} /></div>
         <Button type="submit" severity="danger" label="Suspender acceso" loading={enviando} />
       </form>
     </Dialog>

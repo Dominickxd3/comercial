@@ -1,23 +1,11 @@
 @use '../../../estilos/tokens' as *;
 
-.toast-novedades.p-toast.p-toast {
-  right: 16px; left: auto; width: min(360px, calc(100vw - 24px)); transform: none;
-
-  .p-toast-message { border-color: $line; background: $surface; }
-  .p-toast-message-content { padding: 14px; }
-  .p-toast-summary { color: $ink; font-size: 0.875rem; }
-  .p-toast-detail { margin-top: 2px; color: $muted; font-size: 0.8125rem; overflow-wrap: anywhere; }
-  .p-toast-icon-close { color: $muted; }
-  .p-toast-message-info .p-toast-message-icon { color: $ink; }
-  .p-toast-message-warn .p-toast-message-icon { color: $pendiente; }
-  @media (max-width: 767px) { top: 68px; right: 12px; }
-}
 .toast-ver { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: $ink; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 .campana__icono {
   position: relative; display: inline-grid; flex: none;
 
-  b { position: absolute; top: -9px; right: -10px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: $radius; background: $error; color: #fff; font-size: 0.6875rem; line-height: 18px; text-align: center; animation: campana 200ms ease; }
+  b { position: absolute; top: -11px; right: -11px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: $error; box-sizing: border-box; color: #fff; font-size: 0.6875rem; font-weight: 700; line-height: 20px; text-align: center; animation: campana 200ms ease; }
 }
 @keyframes campana { from { transform: scale(0.4); opacity: 0; } }
 
@@ -33,6 +21,7 @@
   li > a:hover { background: $soft; }
   li span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   li small { color: $muted; }
+  li em { margin-top: 4px; font-style: normal; font-weight: 600; i { font-size: 0.6875rem; } }
 }
 .novedades__vacio { margin: 0; padding: 32px 16px; color: $muted; text-align: center; }
 .novedades__success { color: $listo; }

@@ -43,7 +43,7 @@ export function EquipoPage() {
                 <button type="button" className="tarjeta__nombre" title={vendedor.nombre}>{vendedor.nombre}</button>
                 <small>{vendedor.cargo ?? vendedor.cuenta}</small>
                 <dl><div><dt>Clientes</dt><dd>{vendedor.clientes.toLocaleString('es-PE')}</dd></div><div><dt>Carteras</dt><dd>{vendedor.suyas.length}</dd></div></dl>
-                <div className="tarjeta__pie"><span className={`marca marca--${vendedor.acceso ? 'listo' : 'pendiente'}`}>{vendedor.acceso ? 'Con acceso' : 'Sin acceso'}</span><i className="pi pi-arrow-up-right" aria-hidden="true" /></div>
+                <div className="tarjeta__pie"><span className={`marca marca--${vendedor.acceso ? 'listo' : 'pendiente'}`}><i className={`pi ${vendedor.acceso ? 'pi-check' : 'pi-lock'}`} aria-hidden="true" /> {vendedor.acceso ? 'Con acceso' : 'Sin acceso'}</span><i className="pi pi-arrow-up-right" aria-hidden="true" /></div>
               </li>
             );
           })}

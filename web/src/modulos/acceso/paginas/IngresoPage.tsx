@@ -3,6 +3,7 @@ import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { ErrorApi, mensajeDe } from '../../../compartido/api/api';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
 import { fechaHora } from '../../../compartido/formato/fechas';
@@ -63,7 +64,7 @@ export function IngresoPage() {
         {!sinLugar && (error ?? aviso) && <Message severity={error ? 'error' : 'warn'} text={error ?? aviso} />}
         <form onSubmit={enviar}>
           <label htmlFor="usuario">Usuario</label>
-          <InputText id="usuario" name="username" value={usuario} onChange={(event) => setUsuario(event.target.value)} autoComplete="username"
+          <InputText id="usuario" name="username" value={usuario} {...escribir('usuario', setUsuario)} autoComplete="username"
             autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" maxLength={50} required />
           <label htmlFor="clave">Contraseña</label>
           <div className="ingreso__clave">

@@ -17,7 +17,7 @@ export interface Acotado {
 export interface ConsultaCartera extends Acotado { texto: string; filtro: FiltroCartera; pagina: number }
 
 export interface FilaExcel {
-  codigo: string; nombre: string; ruc: string | null; tipo: string; principal: string | null; cartera: string | null; supervisor: string | null;
+  nombre: string; documento: string | null; tipo: string; principal: string | null; cartera: string | null; supervisor: string | null;
   puntos: number; fotos: number; contactos: number; sinPunto: boolean; sinFoto: boolean; sinContacto: boolean; completo: boolean; ultimoCambio: Date | null;
 }
 

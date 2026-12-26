@@ -5,7 +5,9 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Message } from 'primereact/message';
 
+import { escribir, limpiar } from '../../../compartido/formulario/escribir';
 import { mensajeDe } from '../../../compartido/api/api';
+import { fijarBorrador, leerBorrador } from '../../../compartido/formulario/borrador';
 import { Campo } from '../../../compartido/formulario/Campo';
 import { irAlPrimero } from '../../../compartido/formulario/faltantes';
 import { useAvisos } from '../../../compartido/avisos/AvisosContext';
@@ -39,9 +41,12 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   const { usuario } = useSesion();
   const { conectado } = useSinConexion();
   const erp = direccionErp(cliente);
-  const [datos, setDatos] = useState<DatosPunto>(() => datosDe(punto, cliente, !varios));
+  // Lo escrito sigue ahí si la página se recarga, salvo que otra persona haya guardado mientras tanto
+  const clave = `${usuario?.cuenta}.ubicacion.${cliente.id}.${punto?.id ?? 'nuevo'}`;
+  const [recuperado] = useState(() => { const antes = leerBorrador<{ version: string; datos: DatosPunto }>(clave); return antes?.version === (punto?.version ?? '') ? antes.datos : null; });
+  const [datos, setDatos] = useState<DatosPunto>(() => recuperado ?? datosDe(punto, cliente, !varios));
   const [localizado, setLocalizado] = useState<string | null>(null);
-  const [tocado, setTocado] = useState(false);
+  const [tocado, setTocado] = useState(recuperado !== null);
   const [guardado, setGuardado] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,13 +72,14 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
 
   // Avisa antes de perder lo escrito, también al cambiar de pestaña o cerrar la ventana
   const sinGuardar = tocado && guardado === null;
+  useEffect(() => { fijarBorrador(clave, sinGuardar ? { version: version.current, datos } : null); }, [clave, sinGuardar, datos]);
   const bloqueo = useBlocker(sinGuardar);
   useEffect(() => { if (guardado !== null) alGuardar(guardado); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [guardado]);
   useEffect(() => {
     if (bloqueo.state !== 'blocked') return;
     void preguntar({ titulo: '¿Salir sin guardar?', texto: 'Se perderá lo que cambiaste en la ubicación.', accion: 'Salir sin guardar', peligro: true })
-      .then((salir) => (salir ? bloqueo.proceed() : bloqueo.reset()));
-  }, [bloqueo, preguntar]);
+      .then((salir) => { if (salir) { fijarBorrador(clave, null); bloqueo.proceed(); } else bloqueo.reset(); });
+  }, [bloqueo, preguntar, clave]);
   useEffect(() => {
     if (!sinGuardar) return;
     const alCerrar = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -83,7 +89,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
 
   function elegir({ id, name, address, latitude, longitude, lugar }: PlaceResult) {
     const encontrado = exacto({ latitude, longitude });
-    const direccion = (address || name).slice(0, 250);
+    const direccion = limpiar('direccion', address || name).slice(0, 250);
     const oficial = lugarOficial(lugar);
     olvidar();
     setLocalizado(name);
@@ -148,7 +154,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   return (
     <form className={`ubicacion ${compacto ? 'ubicacion--compacta' : ''}`} noValidate onSubmit={(event) => void guardar(event)}>
       <div className="ubicacion__buscar">
-        {erp && !(compacto && punto) && <p className="ubicacion__erp"><small>Dirección referencial del ERP</small>{erp}</p>}
+        {erp && !(compacto && punto) && <p className="ubicacion__erp"><small>Dirección referencial</small>{erp}</p>}
         {conectado ? (
           <>
             <Buscador key={quitadas} inicial={datos.punto || quitadas ? '' : erp} enfocar={quitadas > 0} alElegir={elegir} />
@@ -197,20 +203,20 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
       {(!compacto || tocado) && <div className="ubicacion__datos">
         {(varios || datos.nombre !== 'Local') && (
           <Campo id="p-nombre" nombre="Nombre del punto" falta={faltan.nombre}>
-            <InputText id="p-nombre" value={datos.nombre} onChange={(event) => cambiar({ nombre: event.target.value })} maxLength={100} required placeholder="Ej.: Almacén, Puesto 45" autoComplete="off" /></Campo>
+            <InputText id="p-nombre" value={datos.nombre} {...escribir('texto', (nombre) => cambiar({ nombre }))} maxLength={100} required placeholder="Ejemplo: Puesto 45" autoComplete="off" /></Campo>
         )}
         <Campo id="p-direccion" nombre="Dirección" falta={faltan.direccion}>
           <InputTextarea id="p-direccion" value={datos.direccion} rows={2} autoResize maxLength={250} required
-            onChange={(event) => cambiar({ direccion: event.target.value.replace(/\n/g, ' '), diferenciaAceptada: false })} /></Campo>
+            {...escribir('direccion', (direccion) => cambiar({ direccion: direccion.replace(/\n/g, ' '), diferenciaAceptada: false }))} /></Campo>
         <CampoLugar faltan={faltan} value={{ departamento: datos.departamento, provincia: datos.provincia, distrito: datos.distrito }} onChange={(lugar) => cambiar({ ...lugar, diferenciaAceptada: false })} />
         <Campo id="p-referencia" nombre="Referencia" falta={faltan.referencia}>
-          <InputText id="p-referencia" value={datos.referencia} onChange={(event) => cambiar({ referencia: event.target.value })} maxLength={500} placeholder="Puesto, puerta de ingreso o referencia comercial" autoComplete="off" /></Campo>
+          <InputText id="p-referencia" value={datos.referencia} {...escribir('texto', (referencia) => cambiar({ referencia }))} maxLength={500} placeholder="Puesto, puerta de ingreso o referencia comercial" autoComplete="off" /></Campo>
       </div>}
       {(!compacto || tocado) && <div className="ubicacion__extra">
         <CampoHorario value={datos.horario} onChange={(horario) => cambiar({ horario })} />
         <div className="campo"><label htmlFor="p-notas">Observaciones <small>(opcional)</small></label>
-          <InputTextarea id="p-notas" value={datos.notas} rows={3} autoResize maxLength={500} onChange={(event) => cambiar({ notas: event.target.value })}
-            placeholder="Ej.: llamar antes de llegar, solo entra camión pequeño, preguntar por el encargado" />
+          <InputTextarea id="p-notas" value={datos.notas} rows={3} autoResize maxLength={500} {...escribir('texto', (notas) => cambiar({ notas }))}
+            placeholder="Ejemplo: llamar antes de llegar y preguntar por el encargado" />
           {datos.notas.length > 400 && <small>{500 - datos.notas.length} caracteres disponibles</small>}</div>
       </div>}
 

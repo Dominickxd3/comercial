@@ -10,8 +10,9 @@ const CLIENTES = `'CLIENTE' AS origen, CAST(h.id_historial AS varchar(20)) AS id
   CASE WHEN h.id_foto IS NOT NULL THEN 'FOTO' WHEN h.id_contacto IS NOT NULL THEN 'CONTACTO' WHEN h.id_punto IS NOT NULL THEN 'PUNTO' ELSE 'CLASIFICACION' END AS sobre,
   h.id_usuario AS autorId, u.nombre AS persona, h.id_cliente AS clienteId, c.nombre AS cliente, c.cod_vendedor AS cartera, h.motivo AS detalle
   FROM dbo.Historial h INNER JOIN dbo.Usuarios u ON u.id_usuario = h.id_usuario INNER JOIN dbo.ClientesERP c ON c.id_cliente = h.id_cliente`;
+/** El autor es quien hizo el cambio (`realizado_por`); en un ingreso o una salida, la misma persona. */
 const ACCESOS = `'ACCESO' AS origen, CAST(a.id_auditoria AS varchar(20)) AS id, a.fecha_utc AS fecha, a.accion, NULL AS sobre,
-  a.id_usuario AS autorId, COALESCE(u.nombre, a.cuenta) AS persona, NULL AS clienteId, NULL AS cliente, NULL AS cartera, a.detalle
+  CASE WHEN a.realizado_por IS NULL THEN a.id_usuario ELSE (SELECT q.id_usuario FROM dbo.Usuarios q WHERE q.cuenta = a.realizado_por) END AS autorId, COALESCE(u.nombre, a.cuenta) AS persona, NULL AS clienteId, NULL AS cliente, NULL AS cartera, a.detalle
   FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id_usuario = a.id_usuario`;
 
 /** Los que entraron juntos a una cartera son un solo aviso. Los cambios de cartera guardan el código en `valor_nuevo`. */

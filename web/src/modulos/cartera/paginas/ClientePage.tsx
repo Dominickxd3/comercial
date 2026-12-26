@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
 
+import { documento } from '../../../compartido/formato/documento';
 import { Cargando, ErrorCarga } from '../../../compartido/plantilla/Estados';
 import { useSesion } from '../../acceso/contexto/SesionContext';
 import { Clasificacion } from '../../clasificacion/componentes/Clasificacion';
@@ -41,7 +42,7 @@ export function ClientePage() {
             ? <Button size="small" severity="secondary" label="Volver a la ficha" onClick={() => setParametros({}, { replace: true })} />
             : <Button size="small" severity="secondary" icon="pi pi-pencil" label="Editar datos" onClick={() => setParametros({ editar: 'ubicacion' }, { replace: true })} />)}
         </div>
-        <p>{[String(datos.id).padStart(6, '0'), datos.ruc && `RUC ${datos.ruc}`, datos.cartera ?? 'Sin cartera'].filter(Boolean).join(' · ')}</p>
+        <p>{[documento(datos.documento), datos.cartera ?? 'Sin cartera'].filter(Boolean).join(' · ')}</p>
       </header>
       {editando ? <RegistroCliente key={`registro-${id}`} {...comunes} /> : <FichaRevision key={`ficha-${id}`} {...comunes} editar={puedeEditar} revisor={revisor} />}
     </div>

@@ -71,9 +71,16 @@
 a.p-button { font-weight: 600; }
 
 .p-toast.p-toast {
-  right: auto; left: 50%; width: min(400px, calc(100vw - 24px)); transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px));
+  // PrimeReact fija la posición en el propio elemento; en el celular no debe tapar la campana
+  @media (max-width: 767px) { top: 68px !important; right: 12px !important; }
 
   .p-toast-message { border: 1px solid $line; border-radius: $radius; background: $surface; box-shadow: none; backdrop-filter: none; }
+  .p-toast-message-content { padding: 14px; }
+  .p-toast-summary { font-size: 0.875rem; }
+  .p-toast-detail { margin-top: 2px; color: $muted; font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .p-toast-message-info { &, .p-toast-message-icon, .p-toast-icon-close { color: $ink; } }
+  .p-toast-message-warn { color: $ink; .p-toast-message-icon { color: $pendiente; } .p-toast-icon-close { color: $ink; } }
   .p-toast-message-success { &, .p-toast-message-icon, .p-toast-icon-close { color: $listo; } }
   .p-toast-message-error { &, .p-toast-message-icon, .p-toast-icon-close { color: $error; } }
 }

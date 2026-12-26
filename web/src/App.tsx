@@ -27,19 +27,28 @@ async function modulosDe(rol: Rol): Promise<Modulo[]> {
   return rol === 'ADMIN' ? [(await import('./modulos/administracion/rutas')).default, revision.default, reportes.default] : [revision.default, reportes.default];
 }
 
+function PantallaFallida() {
+  return <ErrorCarga texto="Esta pantalla no se pudo abrir. Vuelve a intentarlo; si sigue igual, avisa a Sistemas." reintentar={() => window.location.reload()} />;
+}
+
 type Router = ReturnType<typeof createBrowserRouter>;
 function crearRouter(modulos: Modulo[]): Router {
   const extras = modulos.flatMap(({ rutas }) => rutas);
   return createBrowserRouter([{
     element: <Plantilla secciones={armarMenu(modulos.map(({ menu }) => menu))} />,
-    children: [
-      ...extras,
-      ...(extras.some(({ path }) => path === '/') ? [{ path: '/carteras', element: <CarterasPage /> }] : [{ path: '/', element: <CarterasPage /> }]),
-      { path: '/clientes', element: <ClientesPage /> },
-      { path: '/clientes/:cliente', element: <ClientePage /> },
-      { path: '/mapa', element: <MapaPage /> },
-      { path: '*', element: <Navigate to="/" replace /> },
-    ],
+    errorElement: <PantallaFallida />,
+    // Si falla una pantalla, el menú sigue ahí para ir a otra
+    children: [{
+      errorElement: <PantallaFallida />,
+      children: [
+        ...extras,
+        ...(extras.some(({ path }) => path === '/') ? [{ path: '/carteras', element: <CarterasPage /> }] : [{ path: '/', element: <CarterasPage /> }]),
+        { path: '/clientes', element: <ClientesPage /> },
+        { path: '/clientes/:cliente', element: <ClientePage /> },
+        { path: '/mapa', element: <MapaPage /> },
+        { path: '*', element: <Navigate to="/" replace /> },
+      ],
+    }],
   }]);
 }
 

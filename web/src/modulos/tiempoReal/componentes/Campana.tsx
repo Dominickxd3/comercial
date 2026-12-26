@@ -5,6 +5,7 @@ import { OverlayPanel } from 'primereact/overlaypanel';
 
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { useTiempoReal } from '../contexto/TiempoRealContext';
+import { destinoDe } from '../utilidades/destino';
 import { fijarSonido, sonar, sonidoActivo } from '../utilidades/sonido';
 
 const ICONO = { info: 'pi-info-circle', success: 'pi-check-circle', warn: 'pi-exclamation-triangle', error: 'pi-times-circle' };
@@ -29,9 +30,16 @@ export function Campana({ className }: { className: string }) {
         {incompletos > 0 && <Link to="/clientes" state={{ filtros: { filtro: 'incompletos' } }} className="novedades__incompletos" onClick={() => panel.current?.hide()}><i className="pi pi-exclamation-circle" aria-hidden="true" /> {cuenta(incompletos, 'cliente empezado sin terminar', 'clientes empezados sin terminar')} <i className="pi pi-chevron-right" aria-hidden="true" /></Link>}
         {novedades.length === 0 ? <p className="novedades__vacio">Aquí verás los clientes nuevos y las observaciones.</p> : (
           <ul>
-            {novedades.map(({ id, nivel, titulo, texto, fecha, clienteId }) => {
-              const contenido = <><i className={`pi ${ICONO[nivel]} novedades__${nivel}`} aria-hidden="true" /><span><strong>{titulo}</strong><span>{texto}</span><small>{fechaHora(fecha)}</small></span></>;
-              return <li key={id}>{clienteId === null ? <div>{contenido}</div> : <Link to={`/clientes/${clienteId}`} onClick={() => panel.current?.hide()}>{contenido}</Link>}</li>;
+            {novedades.map((novedad) => {
+              const { a, filtros, texto } = destinoDe(novedad);
+              return (
+                <li key={novedad.id}>
+                  <Link to={a} state={filtros && { filtros }} onClick={() => panel.current?.hide()}>
+                    <i className={`pi ${ICONO[novedad.nivel]} novedades__${novedad.nivel}`} aria-hidden="true" />
+                    <span><strong>{novedad.titulo}</strong><span>{novedad.texto}</span><small>{fechaHora(novedad.fecha)}</small><em>{texto} <i className="pi pi-arrow-right" aria-hidden="true" /></em></span>
+                  </Link>
+                </li>
+              );
             })}
           </ul>
         )}

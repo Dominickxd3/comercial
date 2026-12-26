@@ -48,7 +48,7 @@ export function AvancePage() {
                 <td className="rejilla__principal"><span className="rejilla__dos"><strong>{fila.nombre}</strong><small>{fila.cargo ?? fila.cuenta}{fila.registrados > 0 && ` · terminó ${cuenta(fila.registrados, 'cliente', 'clientes')}`}</small></span></td>
                 <td data-titulo="Cartera" className="rejilla__numero" title={cuenta(fila.carteras, 'cartera', 'carteras')}>{cuenta(fila.clientes, 'cliente', 'clientes')}</td>
                 <td data-titulo="Avance"><span className="barra-avance" title={`${fila.cumplen} de ${fila.clientes}`}><span>{fila.porcentaje} %</span><progress max={100} value={fila.porcentaje} aria-label={`Avance de ${fila.nombre}`} /></span></td>
-                <td data-titulo="Acceso"><span className={`marca marca--${fila.acceso ? 'listo' : 'pendiente'}`}>{fila.acceso ? 'Con acceso' : 'Sin acceso'}</span></td>
+                <td data-titulo="Acceso"><span className={`marca marca--${fila.acceso ? 'listo' : 'pendiente'}`}><i className={`pi ${fila.acceso ? 'pi-check' : 'pi-lock'}`} aria-hidden="true" /> {fila.acceso ? 'Con acceso' : 'Sin acceso'}</span></td>
                 <td className="rejilla__abrir"><button type="button" aria-label={`Abrir a ${fila.nombre}`}><i className="pi pi-chevron-right" aria-hidden="true" /></button></td>
               </tr>
             ))}

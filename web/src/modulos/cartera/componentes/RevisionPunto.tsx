@@ -5,6 +5,7 @@ import { Dialog } from 'primereact/dialog';
 import { Image } from 'primereact/image';
 import { InputTextarea } from 'primereact/inputtextarea';
 
+import { escribir } from '../../../compartido/formulario/escribir';
 import { AbrirEnMaps } from '../../../compartido/mapas/AbrirEnMaps';
 import { api } from '../../../compartido/api/api';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
@@ -89,7 +90,7 @@ export function RevisionPunto({ ruta, punto, fotos, alCambiar, revisor, mapa, mo
         footer={<Button label="Enviar al vendedor" loading={ocupado} disabled={!observacion.trim()} onClick={() => void revisar(false)} />}>
         <div className="campo">
           <label htmlFor={`observacion-${punto.id}`}>¿Qué hay que corregir?</label>
-          <InputTextarea id={`observacion-${punto.id}`} value={observacion} onChange={(event) => setObservacion(event.target.value)} rows={3} autoResize maxLength={500} placeholder="Ej.: el marcador está en la otra cuadra" />
+          <InputTextarea id={`observacion-${punto.id}`} value={observacion} {...escribir('texto', setObservacion)} rows={3} autoResize maxLength={500} placeholder="Ejemplo: el marcador está en la otra cuadra" />
         </div>
       </Dialog>
     </section>

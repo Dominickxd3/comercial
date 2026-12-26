@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 
+import { escribir, limpiar } from '../../../compartido/formulario/escribir';
 import { mensajeDe } from '../../../compartido/api/api';
+import { fijarBorrador, leerBorrador } from '../../../compartido/formulario/borrador';
 import { Campo } from '../../../compartido/formulario/Campo';
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { irAlPrimero } from '../../../compartido/formulario/faltantes';
@@ -15,21 +17,26 @@ import { registrar } from '../../sinConexion/servicios/sincronizar';
 import { faltaContacto } from '../utilidades/falta-contacto';
 
 const CARGOS = ['Dueño o dueña', 'Administración', 'Compras', 'Almacén', 'Recepción de mercadería', 'Caja o pagos', 'Ventas', 'Otro'];
+const TIPO = { nombre: 'letras', telefono: 'numeros', whatsapp: 'numeros', correo: 'correo' } as const;
 
 interface Props { ruta: string; contacto: Contacto | null; cliente: Cliente; puntos: Punto[]; alCancelar: (() => void) | null; alGuardar: () => void }
 
 export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGuardar }: Props) {
   const { exito } = useAvisos();
   const { usuario } = useSesion();
-  const [datos, setDatos] = useState({
-    nombre: contacto?.nombre ?? '', cargo: contacto?.cargo ?? '', telefono: contacto?.telefono ?? '',
-    whatsapp: contacto?.whatsapp ?? '', correo: contacto?.correo ?? '', puntoId: contacto?.puntoId ?? 0,
+  const clave = `${usuario?.cuenta}.contacto.${cliente.id}.${contacto?.id ?? 'nuevo'}`;
+  const [inicial] = useState({
+    nombre: limpiar('letras', contacto?.nombre ?? ''), cargo: contacto?.cargo ?? '', telefono: limpiar('numeros', contacto?.telefono ?? ''),
+    whatsapp: limpiar('numeros', contacto?.whatsapp ?? ''), correo: contacto?.correo ?? '', puntoId: contacto?.puntoId ?? 0,
   });
+  // Lo escrito sigue ahí si la página se recarga
+  const [datos, setDatos] = useState(() => leerBorrador<typeof inicial>(clave) ?? inicial);
+  useEffect(() => { fijarBorrador(clave, JSON.stringify(datos) === JSON.stringify(inicial) ? null : datos); }, [clave, datos, inicial]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revisado, setRevisado] = useState(false);
   const faltan = revisado ? faltaContacto(datos) : {};
-  const cambiar = (campo: keyof typeof datos) => (event: { target: { value: string } }) => setDatos((antes) => ({ ...antes, [campo]: event.target.value }));
+  const campo = (cual: 'nombre' | 'telefono' | 'whatsapp' | 'correo') => ({ value: datos[cual], ...escribir(TIPO[cual], (texto) => setDatos((antes) => ({ ...antes, [cual]: texto }))) });
   const delErp = !contacto && Boolean(cliente.contacto1 || cliente.telefono1 || cliente.correo1);
   const cargos = datos.cargo && !CARGOS.includes(datos.cargo) ? [datos.cargo, ...CARGOS] : CARGOS;
 
@@ -46,6 +53,7 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
     try {
       const { enCola } = await registrar(usuario!.cuenta, { tipo: 'CONTACTO', ruta, clienteId: cliente.id, cliente: cliente.nombre, contactoId: contacto?.id ?? null, datos: { ...datos, puntoId: datos.puntoId || null }, equipo: await equipoActual() });
       exito(enCola ? 'Guardado en este equipo. Se subirá al volver la conexión' : 'Contacto guardado');
+      fijarBorrador(clave, null);
       alGuardar();
     } catch (reason) {
       setError(mensajeDe(reason));
@@ -56,18 +64,18 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
   return (
     <form className="contacto-form" noValidate onSubmit={(event) => void guardar(event)}>
       {delErp && (
-        <Button type="button" size="small" severity="secondary" icon="pi pi-copy" label="Usar los datos del ERP" className="contacto-form__erp"
-          onClick={() => setDatos((antes) => ({ ...antes, nombre: cliente.contacto1 ?? '', telefono: cliente.telefono1 ?? '', correo: cliente.correo1 ?? '' }))} />
+        <Button type="button" size="small" severity="secondary" icon="pi pi-copy" label="Usar los datos de origen" className="contacto-form__erp"
+          onClick={() => setDatos((antes) => ({ ...antes, nombre: limpiar('letras', cliente.contacto1 ?? ''), telefono: limpiar('numeros', cliente.telefono1 ?? '').slice(0, 15), correo: limpiar('correo', cliente.correo1 ?? '') }))} />
       )}
-      <Campo id="c-nombre" nombre="Nombre completo" falta={faltan.nombre}><InputText id="c-nombre" value={datos.nombre} onChange={cambiar('nombre')} maxLength={150} required autoComplete="off" /></Campo>
+      <Campo id="c-nombre" nombre="Nombre completo" falta={faltan.nombre}><InputText id="c-nombre" {...campo('nombre')} maxLength={150} required autoComplete="off" /></Campo>
       <Campo id="c-cargo" nombre="Cargo o función" falta={faltan.cargo}>
         <CampoLista id="c-cargo" value={datos.cargo || null} opciones={cargos.map((cargo) => ({ value: cargo, label: cargo }))} guia="Elegir" onChange={(cargo) => setDatos((antes) => ({ ...antes, cargo }))} /></Campo>
-      <Campo id="c-telefono" nombre="Teléfono" falta={faltan.telefono}><InputText id="c-telefono" type="tel" inputMode="tel" value={datos.telefono} onChange={cambiar('telefono')} maxLength={20} autoComplete="off" /></Campo>
+      <Campo id="c-telefono" nombre="Teléfono" falta={faltan.telefono}><InputText id="c-telefono" type="tel" inputMode="numeric" {...campo('telefono')} maxLength={15} autoComplete="off" /></Campo>
       <Campo id="c-whatsapp" nombre="WhatsApp" falta={faltan.whatsapp}>
-        <InputText id="c-whatsapp" type="tel" inputMode="tel" value={datos.whatsapp} onChange={cambiar('whatsapp')} maxLength={20} autoComplete="off" />
+        <InputText id="c-whatsapp" type="tel" inputMode="numeric" {...campo('whatsapp')} maxLength={15} autoComplete="off" />
         {datos.telefono && !datos.whatsapp && <Button type="button" text size="small" label="Es el mismo del teléfono" onClick={() => setDatos((antes) => ({ ...antes, whatsapp: antes.telefono }))} />}
       </Campo>
-      <Campo id="c-correo" nombre="Correo" falta={faltan.correo}><InputText id="c-correo" type="email" inputMode="email" value={datos.correo} onChange={cambiar('correo')} maxLength={150} autoComplete="off" /></Campo>
+      <Campo id="c-correo" nombre="Correo" falta={faltan.correo}><InputText id="c-correo" type="email" inputMode="email" {...campo('correo')} maxLength={150} autoComplete="off" /></Campo>
       {puntos.length > 1 && (
         <div className="campo"><label htmlFor="c-punto">¿Dónde atiende?</label>
           <CampoLista id="c-punto" value={String(datos.puntoId)} onChange={(value) => setDatos((antes) => ({ ...antes, puntoId: Number(value) }))}
@@ -75,7 +83,7 @@ export function ContactoForm({ ruta, contacto, cliente, puntos, alCancelar, alGu
       )}
       <footer className="panel__pie">
         {(error ?? Object.keys(faltan).length > 0) && <Message severity="error" text={error ?? 'Completa los datos marcados en rojo.'} />}
-        <p>{alCancelar && <Button type="button" text label="Cancelar" onClick={alCancelar} />}</p>
+        <p>{alCancelar && <Button type="button" text label="Cancelar" onClick={() => { fijarBorrador(clave, null); alCancelar(); }} />}</p>
         <Button type="submit" label={guardando ? 'Guardando…' : 'Guardar contacto'} loading={guardando} />
       </footer>
     </form>
