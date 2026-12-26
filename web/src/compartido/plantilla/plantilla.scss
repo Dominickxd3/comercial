@@ -1,0 +1,109 @@
+@use '../../estilos/tokens' as *;
+
+.portal { display: flex; min-height: 100dvh; }
+.portal__cuerpo { flex: 1; min-width: 0; }
+.portal__contenido { width: 100%; padding: 24px 16px 40px; }
+
+.siglas {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  background: $marca; color: #fff; font-size: 0.8125rem; font-weight: 700;
+}
+
+.lateral {
+  position: sticky; top: 0; z-index: 20; display: flex; flex: none; flex-direction: column; width: 264px; height: 100dvh;
+  border-right: 1px solid $line; background: $surface; transition: width 160ms ease;
+
+  button { border: 0; background: none; color: $ink; font: inherit; cursor: pointer; }
+  strong, small { display: block; overflow: hidden; text-overflow: ellipsis; }
+  strong { font-size: 0.875rem; }
+  small { color: $muted; font-size: 0.8125rem; }
+}
+.lateral__texto { flex: 1; min-width: 0; overflow: hidden; text-align: left; white-space: nowrap; }
+.lateral__cabecera { padding: 12px 12px 6px; }
+.lateral__marca {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px; border-radius: $radius-sm;
+
+  &:hover { background: $soft; }
+  img { flex: none; }
+}
+.lateral__menu {
+  flex: 1; overflow: hidden auto; padding: 0 12px;
+
+  a {
+    display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 2px; padding: 0 12px; border-radius: $radius-sm;
+    color: $ink; font-size: 0.875rem; font-weight: 500; text-decoration: none;
+
+    &:hover { background: $soft; }
+    &.active { background: $marca; color: #fff; font-weight: 600; }
+  }
+}
+.lateral__seccion { overflow: hidden; }
+.lateral__menu a:focus-visible { outline-offset: -2px; }
+.lateral__seccion p {
+  margin: 12px 12px 6px; color: $muted; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.lateral__pie { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-top: 1px solid $line; }
+.lateral__cuenta {
+  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 6px 8px; border-radius: $radius-sm;
+
+  &:hover { background: $soft; }
+}
+.lateral__campana { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 1.0625rem !important; &:hover { background: $soft; } }
+.lateral__flechas { color: $muted; font-size: 0.75rem; }
+
+.lateral--contraida {
+  width: 76px;
+
+  .lateral__marca { position: relative; justify-content: center; }
+  // Se oculta a la vista, pero el lector de pantalla lo sigue leyendo
+  .lateral__texto { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .lateral__flechas { display: none; }
+  .lateral__menu a, .lateral__cuenta { position: relative; justify-content: center; padding-inline: 0; }
+  .lateral__pie { flex-direction: column-reverse; }
+  .lateral__cuenta { flex: none; width: 100%; }
+  .lateral__seccion p { height: 1px; margin: 10px 8px; overflow: hidden; background: $line; color: transparent; }
+}
+
+.portal__barra, .portal__inferior { display: none; }
+
+.menu-cuenta.p-menu {
+  width: 220px; padding: 6px; border: 1px solid $line; border-radius: $radius-md; box-shadow: $shadow;
+
+  .p-menuitem-link { min-height: 44px; padding: 0 12px; border-radius: $radius-sm; }
+  .p-menuitem-link .p-menuitem-icon, .p-menuitem-link .p-menuitem-text { color: $ink; font-size: 0.875rem; }
+  .menu-cuenta__salir .p-menuitem-link .p-menuitem-icon, .menu-cuenta__salir .p-menuitem-link .p-menuitem-text { color: $error; }
+}
+.perfil { display: grid; gap: 14px; margin: 0; dt { color: $muted; font-size: 0.8125rem; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } }
+
+@media (min-width: 768px) {
+  .portal__contenido { padding-inline: 28px; }
+  .menu-cuenta.p-menu { margin-left: 12px; }
+}
+
+.portal__mas.p-sidebar { height: auto !important; max-height: 85dvh; border-radius: 16px 16px 0 0; .p-sidebar-header { justify-content: space-between; } .p-sidebar-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); } a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: $radius-sm; color: $ink; font-weight: 500; text-decoration: none; &.active { background: $marca; color: #fff; } } }
+
+// Celular: marca y cuenta arriba, opciones abajo al alcance del pulgar
+@media (max-width: 767px) {
+  .lateral { display: none; }
+  .portal { display: block; }
+  .portal__barra {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px;
+    border-bottom: 1px solid $line; background: $surface;
+  }
+  .portal__marca { display: flex; align-items: center; gap: 10px; color: $ink; font-size: 1.0625rem; text-decoration: none; }
+  .portal__acciones { display: flex; gap: 4px; }
+  .portal__campana { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: $ink; font-size: 1rem; cursor: pointer; }
+  .portal__cuenta { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .portal__inferior {
+    position: fixed; inset: auto 0 0; z-index: 20; display: flex; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid $line; background: $surface;
+
+    a, button {
+      display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border-radius: $radius-md;
+      color: $ink; border: 0; background: none; font-family: inherit; font-size: 0.75rem; font-weight: 600; text-decoration: none;
+
+      &.active { background: $marca; color: #fff; }
+    }
+  }
+  .portal__contenido { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}

@@ -1,0 +1,13 @@
+@use '../../../estilos/tokens' as *;
+
+.contactos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 32px; margin: 0 0 16px; padding: 0; list-style: none;
+
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid $line; }
+  small { display: block; color: $muted; }
+  p { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; }
+  a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: $ink; font-size: 0.875rem; overflow-wrap: anywhere; }
+}
+.contactos__acciones { display: flex; flex: none; .p-button { width: 44px; } }
+.contacto-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 16px 24px; }
+.contacto-form__erp { grid-column: 1 / -1; justify-self: start; }

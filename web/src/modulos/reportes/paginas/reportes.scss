@@ -1,0 +1,19 @@
+@use '../../../estilos/tokens' as *;
+
+.reporte__separa { width: 1px; height: 28px; margin: 0 8px; background: $line; @media (max-width: 767px) { display: none; } }
+.barras { display: flex; align-items: stretch; gap: 2px; height: 240px; border-bottom: 1px solid $line; margin-bottom: 26px; }
+.barras__una {
+  position: relative; display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; padding: 0; border: 0; background: none; color: $ink; font: inherit; cursor: pointer;
+  b { margin-bottom: 4px; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  span { flex-shrink: 1; width: min(100% - 2px, 40px); min-height: 0; border-radius: 4px 4px 0 0; background: #8a8a8a; transition: background 150ms; }
+  small { position: absolute; top: calc(100% + 6px); color: $muted; font-size: 0.75rem; white-space: nowrap; }
+  &:hover { background: $soft; span { background: $marca; } }
+  &[aria-pressed='true'] { span { background: $marca; } small { color: $ink; font-weight: 600; } }
+  &:hover::after, &:focus-visible::after {
+    position: absolute; z-index: 2; bottom: calc(100% - 28px); left: 50%; width: max-content; max-width: 190px; padding: 8px 10px; border-radius: $radius-sm; background: $marca; color: #fff; font-size: 0.75rem; content: attr(data-detalle); transform: translateX(-50%); pointer-events: none;
+  }
+  &:nth-child(-n + 2)::after { left: 0; transform: none; }
+  &:nth-last-child(-n + 2)::after { right: 0; left: auto; transform: none; }
+  // En el celular no entran todas las fechas: una sí y una no
+  @media (max-width: 767px) { b { font-size: 0.6875rem; } &:nth-child(even) small { visibility: hidden; } &[aria-pressed='true']:nth-child(even) small { visibility: visible; } &[aria-pressed='true']:nth-child(even) + .barras__una small { visibility: hidden; } &:has(+ .barras__una[aria-pressed='true']:nth-child(even)) small { visibility: hidden; } }
+}

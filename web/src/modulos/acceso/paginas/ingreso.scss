@@ -1,0 +1,48 @@
+@use '../../../estilos/tokens' as *;
+
+.ingreso {
+  display: grid;
+  min-height: 100dvh;
+  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+  background: $soft;
+
+  @media (max-width: 599px) { background: $surface; }
+}
+.ingreso__panel {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+
+  @media (min-width: 600px) { padding: 40px; border: 1px solid $line; border-radius: 16px; background: $surface; }
+
+  h1 { margin: 32px 0 0; font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.15; }
+  .p-message, .p-inline-message { width: 100%; margin-top: 20px; justify-content: flex-start; }
+
+  form {
+    display: grid;
+    margin-top: 24px;
+
+    label { margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; }
+    .p-inputtext { width: 100%; height: 48px; margin-bottom: 18px; }
+    > .p-button { height: 48px; justify-content: center; margin-top: 6px; .p-button-label { flex: none; } }
+  }
+}
+.ingreso__marca { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
+.ingreso__intro { margin: 8px 0 0; color: $muted; }
+.ingreso__clave {
+  position: relative;
+
+  .p-inputtext { padding-right: 52px; }
+  .p-button { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; }
+}
+.ingreso__o {
+  display: flex; align-items: center; gap: 12px; margin: 20px 0; color: $muted; font-size: 0.875rem;
+
+  &::before, &::after { flex: 1; height: 1px; background: $line; content: ''; }
+}
+.ingreso-google { min-height: 44px; }
+.ingreso-google__failed, .ingreso__nota { margin: 20px 0 0; color: $muted; font-size: 0.875rem; text-align: center; }
+.ingreso__ubicacion {
+  display: grid; gap: 6px; margin-top: 20px; padding: 14px 16px; border-radius: $radius-md; background: $pendiente-fondo; color: $pendiente; font-size: 0.875rem;
+  p, ol { margin: 0; } ol { padding-left: 20px; }
+}

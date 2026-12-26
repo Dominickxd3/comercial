@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import sql from 'mssql/msnodesqlv8';
+
+import { DatabaseService } from '../../../baseDatos/database.service';
+import type { Rol } from '../../../comun/tipos/persona';
+import { alcance } from '../../cartera/utilidades/alcance';
+import { type FilaNovedad, type Marcas, NovedadesRepositorio } from '../tipos/novedad';
+
+const CLIENTES = `'CLIENTE' AS origen, CAST(h.id_historial AS varchar(20)) AS id, h.fecha_utc AS fecha, h.operacion AS accion,
+  CASE WHEN h.id_foto IS NOT NULL THEN 'FOTO' WHEN h.id_contacto IS NOT NULL THEN 'CONTACTO' WHEN h.id_punto IS NOT NULL THEN 'PUNTO' ELSE 'CLASIFICACION' END AS sobre,
+  h.id_usuario AS autorId, u.nombre AS persona, h.id_cliente AS clienteId, c.nombre AS cliente, c.cod_vendedor AS cartera, h.motivo AS detalle
+  FROM dbo.Historial h INNER JOIN dbo.Usuarios u ON u.id_usuario = h.id_usuario INNER JOIN dbo.ClientesERP c ON c.id_cliente = h.id_cliente`;
+const ACCESOS = `'ACCESO' AS origen, CAST(a.id_auditoria AS varchar(20)) AS id, a.fecha_utc AS fecha, a.accion, NULL AS sobre,
+  a.id_usuario AS autorId, COALESCE(u.nombre, a.cuenta) AS persona, NULL AS clienteId, NULL AS cliente, NULL AS cartera, a.detalle
+  FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id_usuario = a.id_usuario`;
+
+/** Los que entraron juntos a una cartera son un solo aviso. Los cambios de cartera guardan el código en `valor_nuevo`. */
+const ERP = (donde: string): string => `'ERP' AS origen, CAST(MAX(x.id_cambio) AS varchar(20)) AS id, MAX(x.fecha_utc) AS fecha, 'ASIGNADOS' AS accion, NULL AS sobre,
+  NULL AS autorId, NULL AS persona, CASE WHEN COUNT(*) = 1 THEN MAX(x.id_cliente) END AS clienteId, CASE WHEN COUNT(*) = 1 THEN MAX(c.nombre) END AS cliente,
+  c.cod_vendedor AS cartera, CAST(COUNT(*) AS nvarchar(10)) + N'|' + MAX(k.nombre) AS detalle
+  FROM dbo.ClienteCambiosERP x INNER JOIN dbo.ClientesERP c ON c.id_cliente = x.id_cliente AND c.activo = 1 INNER JOIN dbo.CarterasERP k ON k.cod_cartera = c.cod_vendedor
+  WHERE x.tipo IN ('NUEVO', 'CARTERA', 'REACTIVADO') AND ${donde} GROUP BY x.id_sincronizacion, c.cod_vendedor`;
+
+@Injectable()
+export class NovedadesSql extends NovedadesRepositorio {
+  constructor(private readonly database: DatabaseService) { super(); }
+
+  async marcas(): Promise<Marcas> {
+    const { recordset: [fila] } = await (await this.peticion()).query<{ historial: string; auditoria: string; erp: string }>(`
+      SELECT ISNULL((SELECT MAX(id_historial) FROM dbo.Historial), 0) AS historial, ISNULL((SELECT MAX(id_auditoria) FROM dbo.Auditoria), 0) AS auditoria,
+        ISNULL((SELECT MAX(id_cambio) FROM dbo.ClienteCambiosERP), 0) AS erp;`);
+    return { historial: Number(fila?.historial ?? 0), auditoria: Number(fila?.auditoria ?? 0), erp: Number(fila?.erp ?? 0) };
+  }
+
+  async desde({ historial, auditoria, erp }: Marcas): Promise<FilaNovedad[]> {
+    return (await (await this.peticion()).input('h', sql.BigInt, historial).input('a', sql.BigInt, auditoria).input('e', sql.BigInt, erp).query<FilaNovedad>(`
+      SELECT * FROM (SELECT TOP (200) ${CLIENTES} WHERE h.id_historial > @h ORDER BY h.id_historial) x
+      UNION ALL SELECT * FROM (SELECT TOP (200) ${ACCESOS} WHERE a.id_auditoria > @a ORDER BY a.id_auditoria) y
+      UNION ALL SELECT * FROM (SELECT ${ERP('x.id_cambio > @e')}) z ORDER BY fecha;`)).recordset;
+  }
+
+  async carteras(usuarios: number[]): Promise<Map<number, Set<string>>> {
+    const mapa = new Map<number, Set<string>>();
+    if (usuarios.length === 0) return mapa;
+    const { recordset } = await (await this.peticion()).query<{ usuario: number; cartera: string }>(`
+      SELECT id_usuario AS usuario, cod_cartera AS cartera FROM dbo.UsuarioCarteras
+      WHERE hasta_utc IS NULL AND id_usuario IN (${usuarios.map(Number).join(', ')});`);
+    for (const { usuario, cartera } of recordset) mapa.set(usuario, (mapa.get(usuario) ?? new Set()).add(cartera));
+    return mapa;
+  }
+
+  async recientes(yo: { id: number; rol: Rol }): Promise<FilaNovedad[]> {
+    const accesos = yo.rol === 'ADMIN' ? `UNION ALL SELECT * FROM (SELECT TOP (30) ${ACCESOS} ORDER BY a.id_auditoria DESC) y` : '';
+    return (await (await this.peticion()).input('yo', sql.Int, yo.id).query<FilaNovedad>(`
+      SELECT TOP (30) * FROM (SELECT * FROM (SELECT TOP (30) ${CLIENTES} WHERE ${alcance(yo.rol, 'c')} ORDER BY h.id_historial DESC) x ${accesos}
+        UNION ALL SELECT * FROM (SELECT TOP (10) ${ERP(`x.fecha_utc >= DATEADD(day, -7, sysutcdatetime()) AND ${alcance(yo.rol, 'c')}`)} ORDER BY MAX(x.id_cambio) DESC) z) t
+      ORDER BY fecha DESC;`)).recordset;
+  }
+
+  async incompletos(yo: { id: number; rol: Rol }): Promise<number> {
+    return (await (await this.peticion()).input('yo', sql.Int, yo.id).query<{ n: number }>(`
+      SELECT COUNT(*) AS n FROM dbo.vw_ClientesCartera v WHERE v.completo = 0 AND v.ultimo_cambio_utc IS NOT NULL AND ${alcance(yo.rol, 'v')};`)).recordset[0]?.n ?? 0;
+  }
+
+  private async peticion(): Promise<sql.Request> { return (await this.database.pool).request(); }
+}

@@ -1,0 +1,66 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { api, ErrorApi, mensajeDe, SESION_CERRADA } from '../../../compartido/api/api';
+import type { Punto } from '../../../compartido/mapas/ubicacion';
+import { fijarCuenta, olvidarLecturas, recuperarSesion, respaldarSesion } from '../../../compartido/sinConexion/respaldo';
+
+export type Rol = 'VENDEDOR' | 'SUPERVISOR' | 'DISTRIBUCION' | 'ADMIN';
+export interface Usuario { cuenta: string; nombre: string; rol: Rol; ultimoIngreso: string | null }
+interface RespuestaSesion { usuario: Usuario | null; aviso: string | null; opciones: { googleClientId: string | null } }
+export type Credencial = { usuario: string; clave: string } | { idToken: string };
+
+interface Sesion {
+  cargando: boolean;
+  usuario: Usuario | null;
+  aviso: string | null;
+  googleClientId: string | null;
+  /** Sin la ubicación del equipo, el servidor no abre la sesión. */
+  entrar: (credencial: Credencial, equipo: Punto, reemplazar: boolean) => Promise<void>;
+  salir: () => Promise<void>;
+}
+const Contexto = createContext<Sesion | null>(null);
+
+export function SesionProvider({ children }: { children: ReactNode }) {
+  const [estado, setEstado] = useState<{ cargando: boolean; usuario: Usuario | null; aviso: string | null; googleClientId: string | null }>(
+    { cargando: true, usuario: null, aviso: null, googleClientId: null });
+
+  const leer = useCallback(async () => {
+    const { usuario, aviso, opciones } = await api<RespuestaSesion>('/sesion').catch(async (error: unknown) => {
+      // Sin internet se sigue con la sesión que ya estaba abierta en este equipo
+      const guardada = error instanceof ErrorApi && error.estado === 0 ? await recuperarSesion<RespuestaSesion>() : null;
+      if (!guardada) throw error;
+      return guardada;
+    });
+    fijarCuenta(usuario?.cuenta ?? null);
+    if (!usuario) void olvidarLecturas();
+    setEstado({ cargando: false, usuario, aviso, googleClientId: opciones.googleClientId });
+  }, []);
+
+  useEffect(() => {
+    leer().catch((error: unknown) => setEstado((antes) => ({ ...antes, cargando: false, aviso: mensajeDe(error) })));
+    const cerrada = (event: Event) => { void olvidarLecturas(); setEstado((antes) => ({ ...antes, usuario: null, aviso: (event as CustomEvent<string>).detail })); };
+    window.addEventListener(SESION_CERRADA, cerrada);
+    return () => window.removeEventListener(SESION_CERRADA, cerrada);
+  }, [leer]);
+
+  const sesion = useMemo<Sesion>(() => ({
+    ...estado,
+    entrar: async (credencial, equipo, reemplazar) => {
+      await api('/sesion', { metodo: 'POST', cuerpo: { ...credencial, reemplazar, equipo } });
+      await leer();
+      void respaldarSesion(await api('/sesion'));
+    },
+    salir: async () => {
+      await api('/sesion/salir', { metodo: 'POST' }).catch(() => undefined);
+      await olvidarLecturas();
+      setEstado((antes) => ({ ...antes, usuario: null, aviso: null }));
+    },
+  }), [estado, leer]);
+  return <Contexto.Provider value={sesion}>{children}</Contexto.Provider>;
+}
+
+export function useSesion(): Sesion {
+  const sesion = useContext(Contexto);
+  if (!sesion) throw new Error('Falta SesionProvider.');
+  return sesion;
+}

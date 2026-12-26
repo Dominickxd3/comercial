@@ -1,0 +1,26 @@
+@use '../../../estilos/tokens' as *;
+
+.clasificacion__tipo { min-height: 32px; border: 0; color: $ink; font-family: inherit; cursor: pointer; &:hover { background: $line; } &.marca--pendiente { color: $pendiente; } }
+// Segunda línea de la cabecera: su principal, sus terceros o lo que falta
+.clasificacion {
+  display: flex; flex-wrap: wrap; order: 9; align-items: center; gap: 2px 10px; width: 100%; color: $muted; font-size: 0.875rem;
+
+  a, button { color: $ink; font: inherit; font-weight: 600; text-decoration: underline; }
+  button { min-height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+}
+.clasificacion__terceros { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-width: 0; small { color: $muted; } }
+
+.tipos {
+  display: grid; gap: 8px; margin: 0; padding: 0; border: 0;
+  legend { margin-bottom: 8px; padding: 0; font-size: 0.875rem; font-weight: 600; }
+}
+.tipos__opcion {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border: 1px solid $line; border-radius: $radius-md; cursor: pointer;
+
+  &:has(:checked) { border-color: $ink; box-shadow: inset 0 0 0 1px $ink; }
+  input { width: 18px; height: 18px; accent-color: $ink; }
+  span { display: grid; }
+  small { color: $muted; }
+}
+.tipos__principal { display: grid; white-space: normal; small { color: $muted; } }
+.ventana .p-autocomplete { width: 100%; .p-inputtext { width: 100%; min-width: 0; } }

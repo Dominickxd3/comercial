@@ -1,0 +1,154 @@
+@use '../../../estilos/tokens' as *;
+
+.panel__ayuda { margin: 0 0 16px; color: $muted; font-size: 0.875rem; }
+.panel__pie {
+  position: sticky; bottom: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-column: 1 / -1; align-items: center; gap: 8px 24px;
+  margin: 24px 0 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid $line; background: $surface;
+
+  .p-message, .p-inline-message { grid-column: 1 / -1; justify-content: flex-start; }
+  p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; color: $muted; font-size: 0.8125rem; }
+  > .p-button { height: 48px; min-width: 220px; justify-content: center; .p-button-label { flex: none; } }
+  @media (max-width: 599px) { grid-template-columns: minmax(0, 1fr); p:empty { display: none; } }
+}
+// En el celular hay un menú inferior: la barra queda encima de él
+@media (max-width: 767px) { .portal .panel__pie { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bottom: 12px; } }
+
+// Computadora: datos a la izquierda y mapa a la derecha, bajo para ver también la dirección. Celular: buscar, mapa, datos
+.ubicacion {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 28px;
+  @media (min-width: 960px) {
+    &:not(.ubicacion--compacta) { grid-template: 'buscar mapa' auto 'datos mapa' auto 'datos extra' 1fr / minmax(340px, 5fr) minmax(0, 6fr); }
+    &:not(.ubicacion--compacta) .ubicacion__buscar { grid-area: buscar; }
+    &:not(.ubicacion--compacta) .ubicacion__datos { grid-area: datos; }
+    &:not(.ubicacion--compacta) .ubicacion__mapa { grid-area: mapa; }
+    &:not(.ubicacion--compacta) .ubicacion__extra { grid-area: extra; }
+  }
+}
+.ubicacion__buscar, .ubicacion__datos, .ubicacion__extra { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.ubicacion__erp { margin: 0; padding: 10px 14px; border-radius: $radius-sm; background: $soft; font-size: 0.9375rem; overflow-wrap: anywhere; small { display: block; color: $muted; } }
+.ubicacion__aqui { justify-self: start; .p-button-label { flex: none; } }
+.ubicacion__ayuda { margin: 8px 0 0; color: $muted; font-size: 0.875rem; }
+.ubicacion__distrito {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  > :nth-child(3) { grid-column: 1 / -1; }
+  > small { grid-column: 1 / -1; margin-top: -6px; color: $muted; }
+}
+// Un solo campo: se escribe y la lista sale debajo, siempre hacia abajo
+.lista {
+  position: relative;
+
+  > input { height: 48px; &:focus, &:focus-visible { outline: 0; } padding-right: 46px !important; text-overflow: ellipsis; }
+  > button { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; background: none; color: $muted; cursor: pointer; i { transition: transform 140ms ease; } &:disabled { opacity: 0.4; cursor: default; } }
+  > ul {
+    position: absolute; inset: calc(100% + 4px) 0 auto; z-index: 30; max-height: 252px; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; list-style: none;
+    border: 1px solid $line; border-radius: $radius-md; background: $surface; box-shadow: $shadow; animation: lista 120ms ease;
+    // Que la barra de guardar no la tape al acomodar la página
+    scroll-margin-bottom: 136px;
+    @media (max-width: 767px) { scroll-margin-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 4px 12px; border-radius: $radius-sm; font-size: 0.9375rem; cursor: pointer; i { font-size: 0.8125rem; } }
+  li.activa { background: $soft; }
+  li[aria-selected='true'] { font-weight: 600; }
+  .lista__vacia { color: $muted; cursor: default; }
+}
+.lista--abierta { > input { border-color: $ink !important; } .pi-chevron-down { transform: rotate(180deg); } }
+@keyframes lista { from { opacity: 0; transform: translateY(-4px); } }
+.horario {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0;
+
+  legend { margin-bottom: 8px; padding: 0; font-size: 0.875rem; font-weight: 600; small { color: $muted; font-weight: 400; } }
+  button { font: inherit; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+}
+.horario__dias {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  button {
+    min-height: 44px; padding: 0; border: 0; border-radius: $radius-sm; background: $soft; color: $ink; font-size: 0.8125rem; font-weight: 600; text-transform: capitalize;
+    &:hover { background: $line; }
+    &[aria-pressed='true'] { background: $marca; color: $surface; }
+  }
+}
+.horario__horas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.horario__resumen {
+  display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 6px 4px 14px; border-radius: $radius-sm; background: $soft; font-size: 0.875rem;
+  span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  button { flex: none; min-height: 40px; padding: 0 8px; border: 0; background: none; color: $ink; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; }
+}
+.ubicacion__lugar {
+  display: flex; gap: 12px; padding: 12px 14px; border: 1px solid $line; border-radius: $radius-md; background: #fafafa;
+
+  > i { margin-top: 3px; color: $red; }
+  > div { display: grid; flex: 1; min-width: 0; }
+  strong { overflow-wrap: anywhere; }
+  em { color: $muted; font-size: 0.8125rem; font-style: normal; font-weight: 600; }
+  span { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  button { min-height: 40px; padding: 0; border: 0; background: none; color: $ink; font: inherit; font-size: 0.875rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .ubicacion__quitar { display: grid; align-self: start; text-decoration: none; flex: none; place-items: center; width: 40px; margin: -4px -6px 0 0; border-radius: 50%; color: $muted; &:hover { background: $line; color: $ink; } }
+}
+// Verde solo cuando ya está guardada
+.ubicacion__lugar--guardada { border-color: #bbe5c8; background: #f1fbf4; em { color: $listo; } }
+.aviso-ubicacion {
+  padding: 14px; border-radius: $radius-md; background: $pendiente-fondo; color: $pendiente; font-size: 0.875rem;
+
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  p { margin: 6px 0 0; }
+  small { display: block; margin-top: 8px; }
+}
+.aviso-ubicacion__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.mapa-punto { position: relative; overflow: hidden; border-radius: $radius-md; }
+.mapa-punto__lienzo { height: clamp(240px, 36dvh, 380px); border-radius: $radius-md; background: $soft; }
+.mapa-punto__falla { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; border-radius: $radius-md; background: $soft; text-align: center; }
+// Nombre al lado del marcador, con borde blanco, como en Google Maps
+.mapa-punto__etiqueta {
+  transform: translateX(calc(50% + 22px)); white-space: nowrap;
+  text-shadow: 0 0 2px #fff, 1px 1px 1px #fff, -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, 0 0 4px #fff;
+}
+
+.buscador {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  > label { font-size: 0.875rem; font-weight: 600; }
+}
+// Como en Google Maps: una tarjeta blanca y los resultados salen de ella, por encima del formulario
+.buscador__caja { position: relative; border-radius: 16px; background: $surface; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28); &:focus-within { box-shadow: 0 0 0 2px $ink; } }
+.buscador__caja--abierta { z-index: 30; border-radius: 16px 16px 0 0; &, &:focus-within { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26); } }
+.buscador__fila {
+  display: flex; align-items: center; height: 52px; padding: 0 6px 0 18px;
+
+  input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: $ink; font: inherit; font-size: 1rem; text-overflow: ellipsis; }
+  button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: $muted; cursor: pointer; i { font-size: 1.0625rem; } &:hover:enabled { background: $soft; } &:disabled { opacity: 0.4; cursor: default; } }
+  .buscador__buscar { color: $ink; }
+}
+.buscador__resultados {
+  position: absolute; inset: 100% 0 auto; max-height: 340px; padding: 4px 0 8px; overflow-y: auto; border-top: 1px solid $line; border-radius: 0 0 16px 16px; background: $surface; box-shadow: 0 6px 8px rgba(0, 0, 0, 0.2);
+
+  p { margin: 10px 18px; color: $muted; font-size: 0.875rem; }
+  .buscador__aviso { color: $error; }
+  button { display: flex; align-items: center; width: 100%; gap: 18px; min-height: 46px; padding: 6px 18px; border: 0; background: none; color: $ink; font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; &:hover, &:focus-visible { background: $soft; } }
+  i { flex: none; color: $muted; font-size: 1.125rem; }
+  span { min-width: 0; overflow: hidden; color: $muted; text-overflow: ellipsis; white-space: nowrap; }
+  strong { color: $ink; font-weight: 600; }
+  // En pantallas angostas el distrito no puede quedar cortado: es lo que distingue calles iguales
+  @media (max-width: 599px) { span { white-space: normal; } }
+}
+
+.casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.casilla {
+  display: grid; align-content: start; gap: 6px; min-width: 0;
+
+  .p-image, img { display: block; width: 100%; }
+  .p-image > img { aspect-ratio: 4 / 3; object-fit: cover; }
+  .p-image-preview-container { overflow: hidden; border-radius: $radius-md; background: $soft; }
+  small { color: $muted; }
+  p { margin: 8px 0; }
+}
+.casilla--vacia {
+  place-content: center; justify-items: center; min-height: 240px; padding: 20px 12px; border: 1px dashed #b5b5b5; border-radius: $radius-md; text-align: center;
+  > i { color: $muted; font-size: 1.5rem; }
+}
+.casilla__acciones {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+  label { gap: 8px; font-weight: 600; cursor: pointer; &:focus-within { outline: 2px solid $ink; outline-offset: 2px; } }
+  input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+}
+.casilla--vacia .casilla__acciones { justify-content: center; }
+.p-image-mask img.p-image-preview { width: auto; height: auto; max-width: 94vw; max-height: 84dvh; }

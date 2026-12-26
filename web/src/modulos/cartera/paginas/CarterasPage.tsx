@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { InputText } from 'primereact/inputtext';
+import { Skeleton } from 'primereact/skeleton';
+
+import { useDatos } from '../../../compartido/api/useDatos';
+import { cuenta } from '../../../compartido/formato/fechas';
+import { ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
+import { useSesion } from '../../acceso/contexto/SesionContext';
+import { FilaCartera } from '../componentes/FilaCartera';
+import type { Cartera } from '../tipos/cliente';
+import { buscarCarteras } from '../utilidades/carteras';
+import './clientes.scss';
+
+export function CarterasPage() {
+  const rol = useSesion().usuario?.rol;
+  const [texto, setTexto] = useState('');
+  const { datos, error, cargando, recargar } = useDatos<{ carteras: Cartera[] }>('/carteras');
+  const carteras = datos?.carteras ?? [];
+  const visibles = buscarCarteras(carteras, texto);
+  const clientes = carteras.reduce((suma, cartera) => suma + cartera.clientes, 0);
+
+  return (
+    <div className="clientes">
+      <header className="clientes__titulo">
+        <div>
+          {rol === 'ADMIN' && <Link to="/" className="clientes__volver"><i className="pi pi-arrow-left" aria-hidden="true" /> Equipo comercial</Link>}
+          <h1>{rol === 'VENDEDOR' ? 'Mis carteras' : 'Carteras'}</h1>
+          {datos && carteras.length > 0 && (
+            <p>{cuenta(carteras.filter(({ nombre }) => nombre).length, 'cartera', 'carteras')} · <Link to="/clientes" className="clientes__enlace">Ver {cuenta(clientes, 'cliente', 'clientes')}</Link></p>
+          )}
+        </div>
+      </header>
+      {carteras.length > 8 && (
+        <div className="clientes__buscar">
+          <i className="pi pi-search" aria-hidden="true" />
+          <InputText type="search" value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Buscar cartera por nombre o código" aria-label="Buscar cartera" maxLength={100} />
+        </div>
+      )}
+      {error && !datos && <ErrorCarga texto={error} reintentar={recargar} />}
+      {cargando && <div className="clientes__lista" role="status" aria-label="Cargando carteras">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} height="68px" />)}</div>}
+      {datos && carteras.length === 0 && <Vacio icono="pi-briefcase" titulo="Todavía no tienes carteras"><p>Pide a un administrador que te asigne tu cartera.</p></Vacio>}
+      {carteras.length > 0 && visibles.length === 0 && <Vacio icono="pi-briefcase" titulo="Ninguna cartera coincide"><p>Prueba con otro nombre o código.</p></Vacio>}
+      <ul className="clientes__lista">{visibles.map((cartera) => <FilaCartera key={cartera.codigo} cartera={cartera} />)}</ul>
+    </div>
+  );
+}
