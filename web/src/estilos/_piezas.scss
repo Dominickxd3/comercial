@@ -9,25 +9,26 @@
   p { margin: 4px 0 0; color: $muted; font-size: 0.875rem; }
   @media (max-width: 599px) { > .p-button { width: 100%; justify-content: center; .p-button-label { flex: none; } } }
 }
-.modulo__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; .buscar { flex: 1 1 280px; } .lista { flex: 0 1 260px; min-width: 0; } .p-button { min-height: 48px; } @media (max-width: 599px) { .lista { flex: 1 1 100%; } } }
+.modulo__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; .buscar { flex: 1 1 280px; } .lista { flex: 0 1 290px; min-width: 0; } .p-button { min-height: 48px; } @media (max-width: 599px) { .lista { flex: 1 1 100%; } } }
 .modulo__nota { margin: 0; color: $muted; font-size: 0.8125rem; }
 .buscar { position: relative; min-width: 0; i { position: absolute; top: 50%; left: 16px; transform: translateY(-50%); color: $muted; } .p-inputtext { width: 100%; height: 48px; padding-left: 44px; } }
 
-.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+// Una sola franja: cada cifra separada de la otra por una línea
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow: hidden; border: 1px solid $line; border-radius: $radius; }
 .indicador {
-  display: grid; gap: 2px; padding: 14px 18px; border: 1px solid $line; border-radius: $radius; background: $surface; color: $ink; font: inherit; text-align: left;
+  display: grid; gap: 2px; padding: 14px 18px; border: 0; box-shadow: 1px 0 0 $line, 0 1px 0 $line; background: transparent; color: $ink; font: inherit; text-align: left;
   span { color: $muted; font-size: 0.8125rem; }
   strong { font-size: 1.625rem; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   small { color: $muted; font-size: 0.8125rem; }
 }
-button.indicador, a.indicador { align-content: start; text-decoration: none; cursor: pointer; transition: border-color 150ms; &:hover { border-color: $linea-fuerte; } &[aria-pressed='true'] { border-color: $ink; background: $activo; } }
+button.indicador, a.indicador { align-content: start; text-decoration: none; cursor: pointer; transition: background 150ms; &:hover { background: $soft; } &:focus-visible { outline-offset: -2px; } &[aria-pressed='true'] { background: $activo; } }
 // Tarjetas que filtran: ícono y nombre arriba, el número debajo. En celular, todo en una línea
 .tarjetas-filtro .indicador {
-  grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 8px 10px;
-  > i { display: grid; place-content: center; width: 32px; height: 32px; border-radius: $radius; background: $activo; transition: background 150ms, color 150ms; }
+  grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px;
+  > i { color: $muted; font-size: 0.9375rem; }
   span { color: $ink; font-size: 0.875rem; font-weight: 600; }
   strong { grid-column: 1 / -1; }
-  &[aria-pressed='true'] > i { background: $ink; color: $surface; }
+  &[aria-pressed='true'] > i { color: $ink; }
   @media (max-width: 767px) { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; padding: 8px 12px; > i { display: none; } strong { grid-column: auto; font-size: 1.125rem; } span { font-size: 0.8125rem; } }
 }
 
@@ -49,13 +50,16 @@ button.indicador, a.indicador { align-content: start; text-decoration: none; cur
   tbody tr[aria-selected='true'] { background: $soft; }
   .rejilla__numero { text-align: right; font-variant-numeric: tabular-nums; }
   .rejilla__abrir { width: 48px; text-align: right; button { width: 36px; height: 36px; border: 0; border-radius: $radius; background: none; color: $muted; cursor: pointer; } }
+  .rejilla__cero { color: $muted; }
+  tfoot td { font-weight: 600; }
   .rejilla__dos { display: grid; min-width: 0; small { color: $muted; } strong { font-weight: 600; } }
   @media (max-width: 1199px) { th { white-space: normal; } th, td { padding-inline: 8px; } }
   @media (max-width: 767px) {
     display: block;
     thead { position: absolute; display: block; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    tbody { display: grid; gap: 8px; }
-    tbody tr { position: relative; display: grid; gap: 6px; padding: 14px; border: 1px solid $line; border-radius: $radius; }
+    tbody, tfoot { display: grid; gap: 8px; }
+    tfoot { margin-top: 8px; }
+    tbody tr, tfoot tr { position: relative; display: grid; gap: 6px; padding: 14px; border: 1px solid $line; border-radius: $radius; }
     td { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0; border: 0; text-align: right; &::before { flex: none; color: $muted; content: attr(data-titulo); } }
     td.rejilla__principal { display: block; padding-right: 36px; text-align: left; &::before { content: none; } }
     .rejilla__abrir { position: absolute; top: 8px; right: 6px; &::before { content: none; } }
@@ -79,6 +83,35 @@ button.indicador, a.indicador { align-content: start; text-decoration: none; cur
 .seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; & + & { margin-top: 20px; padding-top: 20px; border-top: 1px solid $line; } h2, h3 { margin: 0; font-size: 1rem; } > p { margin: 0; } }
 .fichero { display: grid; margin: 0; font-size: 0.875rem; > div { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid $line; } dt { color: $muted; } dd { margin: 0; overflow-wrap: anywhere; } }
 
+.mapa-google {
+  position: relative; overflow: hidden; height: 300px; border-radius: $radius; background: $soft;
+  iframe { position: absolute; top: -56px; left: 0; width: 100%; height: calc(100% + 56px); border: 0; clip-path: inset(56px 0 0); transform-origin: 50% calc(50% + 28px); transition: opacity 160ms ease; }
+  // Sin créditos a la vista: nunca se muestra solo, el mapa de encima los lleva
+  .mapa-google__fondo { clip-path: none; top: -50%; left: -50%; width: 200%; height: 200%; transform-origin: center; }
+  .mapa-google__capa { position: absolute; inset: 0; will-change: transform; }
+  .mapa-google__yo { position: absolute; z-index: 1; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; .mapa-yo { position: absolute; top: -9px; left: -9px; } }
+  .mapa-controles { position: absolute; z-index: 2; right: 0; bottom: 18px; }
+}
+// Deja libres los créditos de Google
+.mapa-google__lamina { position: absolute; z-index: 1; inset: 0; clip-path: inset(0 0 16px); cursor: grab; touch-action: pan-y; user-select: none; &:active { cursor: grabbing; } }
+.mapa-google__foto { position: absolute; z-index: 2; bottom: 8px; left: 6px; width: 50px; height: 50px; padding: 0; border: 0; border-radius: $radius; background: none; cursor: pointer; &:focus-visible { outline: 2px solid $ink; } }
+.mapa-google--libre .mapa-google__lamina { touch-action: none; }
+// La persona con el color de su tipo: la punta señala el lugar exacto. Al tocarla sale la tarjeta con el nombre
+.mapa-cliente { position: absolute; z-index: 1; top: 50%; left: 50%; width: 0; height: 0; button { border: 0; background: none; cursor: pointer; } }
+.mapa-cliente:hover { z-index: 2; }
+.mapa-cliente--abierto { z-index: 3 !important; }
+.mapa-cliente__icono--movible { cursor: grab !important; touch-action: none; &:active { cursor: grabbing !important; } }
+// Varios clientes juntos: cuántos son; al tocarlo se acerca y se separan
+.mapa-cliente__grupo { position: absolute; top: -20px; left: -20px; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border: 3px solid $surface !important; border-radius: 20px; background: $ink !important; color: #fff; font: inherit; font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); &:focus-visible { outline: 2px solid $ink; outline-offset: 2px; } }
+.mapa-cliente__icono { position: absolute; bottom: 0; left: -21px; width: 42px; height: 52px; padding: 0; img { display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); } &:focus-visible { outline: 2px solid $ink; border-radius: $radius; } }
+.mapa-cliente__tarjeta {
+  position: absolute; bottom: 62px; left: -120px; display: flex; align-items: flex-start; gap: 4px; width: 240px; padding: 10px 6px 12px 14px; border-radius: 12px; background: $surface; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); animation: aparecer 160ms ease;
+  &::after { position: absolute; bottom: -9px; left: calc(50% - 10px); border: 10px solid transparent; border-top-color: $surface; border-bottom: 0; content: ''; }
+  > div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+  strong { display: -webkit-box; overflow: hidden; font-size: 0.875rem; font-weight: 600; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  small { color: $muted; font-size: 0.8125rem; }
+  button { display: grid; flex: none; place-items: center; width: 36px; height: 36px; margin-top: -6px; border-radius: $radius; color: $ink; &:hover { background: $soft; } &:focus-visible { outline: 2px solid $ink; } }
+}
 .mapa-marcas { position: relative; overflow: hidden; border-radius: $radius; }
 .mapa-marcas__lienzo { height: 300px; background: $soft; }
 .mapa-marcas--grande .mapa-marcas__lienzo {
@@ -99,10 +132,18 @@ button.indicador, a.indicador { align-content: start; text-decoration: none; cur
   svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .lleno { fill: currentColor; }
 }
+.mapa-yo { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #4285f4; }
+.mapa-marcas .maplibregl-map { font: inherit; }
+.mapa-marcas .maplibregl-ctrl-attrib { padding: 0 6px; background: rgba(255, 255, 255, 0.75); color: $muted; font-size: 0.625rem; line-height: 1.6; a { color: inherit; } }
+.mapa-marcas .maplibregl-ctrl-bottom-right { display: flex; flex-direction: column-reverse; align-items: flex-end; }
+.mapa-nombre { pointer-events: none; .maplibregl-popup-content { padding: 6px 10px; border: 1px solid $line; border-radius: $radius; box-shadow: none; color: $ink; font-size: 0.8125rem; font-weight: 600; } }
 @keyframes mapa-buscando { to { opacity: 0.25; } }
 .mapa-marcas__falla { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: $soft; text-align: center; }
 .leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; color: $muted; font-size: 0.8125rem; span { display: inline-flex; align-items: center; gap: 6px; } i { width: 10px; height: 10px; border-radius: 50%; background: var(--color); } }
 .fila-nueva { animation: aparecer 180ms ease; }
+// Cada pantalla entra con un fundido corto: solo opacidad, que no obliga a recalcular nada
+.portal__contenido > * { animation: pantalla 160ms ease-out; }
+@keyframes pantalla { from { opacity: 0; } }
 @keyframes aparecer { from { opacity: 0; transform: translateY(-4px); } }
 
 // Dato obligatorio sin completar
@@ -134,3 +175,8 @@ button.indicador, a.indicador { align-content: start; text-decoration: none; cur
 @keyframes lista { from { opacity: 0; transform: translateY(-4px); } }
 .elegidas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; li { display: inline-flex; align-items: center; gap: 4px; padding-left: 10px; border: 1px solid $line; border-radius: $radius; font-size: 0.875rem; } button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: $muted; cursor: pointer; } }
 
+// Una foto registrada cuyo archivo no está
+.foto-falta { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; aspect-ratio: 4 / 3; border-radius: $radius; background: $soft; color: $muted; text-align: center; i { font-size: 1.25rem; } }
+// Cuánto lleva esperando aprobación; pasada una hora, en rojo
+.espera { font-weight: 600; white-space: nowrap; i { font-size: 0.8125rem; } }
+.espera--tarde { color: $error; }

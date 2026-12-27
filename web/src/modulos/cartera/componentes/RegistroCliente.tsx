@@ -14,7 +14,7 @@ import { PanelUbicacion } from '../../puntosEntrega/componentes/PanelUbicacion';
 import { reenviar } from '../../puntosEntrega/servicios/puntos.service';
 import type { Cliente, Contacto, Foto, Punto } from '../tipos/cliente';
 import { APARTADOS, contactoCerrado, fotosCompletas, nombresDe, pedidosDe, puntosSinContacto, ubicacionCerrada } from '../utilidades/correccion';
-import { FaltaFoto } from './Cerrado';
+import { Cerrado, FaltaFoto } from './Cerrado';
 import { DatosErp } from './DatosErp';
 import { Historial } from './Historial';
 
@@ -32,7 +32,8 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
   const { exito, error, preguntar } = useAvisos();
   const [parametros, setParametros] = useSearchParams();
   // Lo guardado se cierra solo para el vendedor; quien revisa puede corregir siempre
-  const vendedor = useSesion().usuario?.rol === 'VENDEDOR';
+  const { usuario, puede } = useSesion();
+  const vendedor = usuario?.rol === 'VENDEDOR';
   const pedido = parametros.get('punto');
   useEquipoListo();
   const [enviando, setEnviando] = useState(false);
@@ -42,6 +43,9 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
   // Al llegar desde el aviso se abre directo lo que hay que corregir
   const pestana = PESTANAS.find(({ id }) => id === (parametros.get('editar') ?? pedidos[0])) ?? PESTANAS[0];
   const cerrada = vendedor && ubicacionCerrada(punto);
+  // Lo que todavía no sube es suyo: se completa con el permiso de registrar
+  const sinUbicacion = !punto || punto.latitude === null || Boolean(punto.porSubir);
+  const puedeUbicar = puede(sinUbicacion ? 'UBI_CREAR' : 'UBI_CAMBIAR');
   const suyas = fotos.filter(({ puntoId }) => puntoId === (punto?.id ?? 0));
   const ir = (id: Pestana, otro: string | null = nuevo ? null : pedido) => setParametros({ editar: id, ...(otro && { punto: otro }) }, { replace: true });
 
@@ -101,26 +105,27 @@ export function RegistroCliente({ ruta, version, cliente, puntos, fotos, contact
         <div className="puntos" role="group" aria-label="Punto de entrega">
           {(puntos.length > 1 || nuevo) && puntos.map(({ id, nombre }) => <button key={id} type="button" aria-pressed={id === punto?.id} onClick={() => ir(pestana.id, String(id))}>{nombre}</button>)}
           {nuevo && <button type="button" aria-pressed>Nuevo punto</button>}
-          {!nuevo && pestana.id === 'ubicacion' && <Button text size="small" icon="pi pi-plus" label="Otro punto de entrega" onClick={() => ir('ubicacion', 'nuevo')} />}
-          {!nuevo && puntos.length > 1 && !cerrada && <Button text size="small" severity="danger" icon="pi pi-trash" label="Quitar este punto" onClick={() => void quitar()} />}
+          {!nuevo && pestana.id === 'ubicacion' && puede('UBI_CREAR') && <Button text size="small" icon="pi pi-plus" label="Otro punto de entrega" onClick={() => ir('ubicacion', 'nuevo')} />}
+          {!nuevo && puntos.length > 1 && !cerrada && puede('UBI_QUITAR') && <Button text size="small" severity="danger" icon="pi pi-trash" label="Quitar este punto" onClick={() => void quitar()} />}
         </div>
       )}
 
       <section id="panel-cliente" role="tabpanel" aria-labelledby={`pestana-${pestana.id}`}>
         <div className="bloque__cabecera"><h2>{pestana.titulo}</h2><span className={`marca marca--${marca[pestana.id].tono}`}>{marca[pestana.id].texto}</span></div>
-        {pestana.id === 'ubicacion' && cerrada && <UbicacionCerrada key={punto!.id} cliente={cliente} punto={punto!} alContinuar={() => ir('fotografias')} />}
-        {pestana.id === 'ubicacion' && !cerrada && (
+        {pestana.id === 'ubicacion' && !cerrada && !puedeUbicar && sinUbicacion && <Cerrado>No tienes permiso para registrar la ubicación. Pídelo a un administrador.</Cerrado>}
+        {pestana.id === 'ubicacion' && (cerrada || (!puedeUbicar && !sinUbicacion)) && <UbicacionCerrada key={punto!.id} motivo={cerrada ? undefined : 'No tienes permiso para cambiar la ubicación.'} cliente={cliente} punto={punto!} alContinuar={() => ir('fotografias')} />}
+        {pestana.id === 'ubicacion' && !cerrada && puedeUbicar && (
           <PanelUbicacion key={punto?.id ?? 'nuevo'} ruta={ruta} cliente={cliente} punto={punto} varios={nuevo || puntos.length > 1} seCierra={vendedor}
             alGuardar={(id) => { alCambiar(); ir(pedidos.length ? pedidos.find((uno) => uno !== 'ubicacion') ?? 'ubicacion' : 'fotografias', String(id)); }} alContinuar={() => ir('fotografias')} />
         )}
-        {pestana.id === 'fotografias' && <PanelFotos ruta={ruta} cliente={cliente} punto={punto} fotos={suyas} cerradas={vendedor && !pedidos.includes('fotografias')} completas={vendedor && fotosCompletas(punto, puntos, suyas.length, contactos)} alCambiar={alCambiar} alContinuar={() => ir(marca.ubicacion.tono === 'listo' ? 'contactos' : 'ubicacion')} />}
+        {pestana.id === 'fotografias' && <PanelFotos agrega={puede('FOTO_AGREGAR')} quita={puede('FOTO_QUITAR')} ruta={ruta} cliente={cliente} punto={punto} fotos={suyas} cerradas={vendedor && !pedidos.includes('fotografias')} completas={vendedor && fotosCompletas(punto, puntos, suyas.length, contactos)} alCambiar={alCambiar} alContinuar={() => ir(marca.ubicacion.tono === 'listo' ? 'contactos' : 'ubicacion')} />}
         {pestana.id === 'contactos' && fotos.length === 0 && contactos.length === 0 && <FaltaFoto que="pueden guardar los contactos" alIr={() => ir('fotografias')} />}
-        {pestana.id === 'contactos' && (fotos.length > 0 || contactos.length > 0) && <PanelContactos ruta={ruta} cliente={cliente} contactos={contactos} puntos={puntos} cerrado={(contacto) => vendedor && contactoCerrado(contacto, puntos)} destinos={fotos.length === 0 ? [] : vendedor ? puntosSinContacto(puntos, contactos) : null} alCambiar={alCambiar} />}
+        {pestana.id === 'contactos' && (fotos.length > 0 || contactos.length > 0) && <PanelContactos agrega={puede('CONT_CREAR')} cambia={puede('CONT_CAMBIAR')} quita={puede('CONT_QUITAR')} ruta={ruta} cliente={cliente} contactos={contactos} puntos={puntos} cerrado={(contacto) => vendedor && contactoCerrado(contacto, puntos)} destinos={fotos.length === 0 ? [] : vendedor ? puntosSinContacto(puntos, contactos) : null} alCambiar={alCambiar} />}
       </section>
 
       <div className="ficha__extra">
         <details className="plegado" open><summary><i className="pi pi-building" aria-hidden="true" />Datos de origen<small>Solo lectura</small></summary><DatosErp cliente={cliente} /></details>
-        {!vendedor && <details className="plegado" open><summary><i className="pi pi-history" aria-hidden="true" />Historial de cambios</summary><Historial ruta={ruta} version={version} /></details>}
+        {puede('HISTORIAL') && <details className="plegado" open><summary><i className="pi pi-history" aria-hidden="true" />Historial de cambios</summary><Historial ruta={ruta} version={version} /></details>}
       </div>
     </>
   );

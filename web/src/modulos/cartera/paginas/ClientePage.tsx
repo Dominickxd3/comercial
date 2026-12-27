@@ -3,7 +3,7 @@ import { Button } from 'primereact/button';
 
 import { documento } from '../../../compartido/formato/documento';
 import { Cargando, ErrorCarga } from '../../../compartido/plantilla/Estados';
-import { useSesion } from '../../acceso/contexto/SesionContext';
+import { REGISTRO, useSesion } from '../../acceso/contexto/SesionContext';
 import { Clasificacion } from '../../clasificacion/componentes/Clasificacion';
 import { FichaRevision } from '../componentes/FichaRevision';
 import { RegistroCliente } from '../componentes/RegistroCliente';
@@ -17,11 +17,11 @@ import './cliente.scss';
 export function ClientePage() {
   const { cliente: id = '' } = useParams();
   const navegar = useNavigate();
-  const { usuario } = useSesion();
+  const { usuario, puede } = useSesion();
   const [parametros, setParametros] = useSearchParams();
   const { ruta, version, datos: ficha, error, recargar } = useFichaCliente(id);
   const revisor = usuario?.rol !== 'VENDEDOR';
-  const puedeEditar = usuario?.rol !== 'DISTRIBUCION';
+  const puedeEditar = REGISTRO.some(puede);
   // El vendedor registra; los demás revisan y, si hace falta, corrigen
   const editando = puedeEditar && (!revisor || parametros.has('editar'));
 
@@ -37,7 +37,7 @@ export function ClientePage() {
         <Button text icon="pi pi-arrow-left" label={revisor ? 'Clientes' : 'Mis clientes'} onClick={() => (window.history.state?.idx > 0 ? navegar(-1) : navegar('/clientes'))} />
         <div className="ficha__nombre">
           <h1>{datos.nombre}</h1>
-          <Clasificacion key={id} ruta={ruta} cliente={datos} editar={puedeEditar} cerrada={!revisor && registrado(ficha.puntos, ficha.contactos)} alCambiar={recargar} />
+          <Clasificacion key={id} ruta={ruta} cliente={datos} editar={puede('CLASIFICAR')} cerrada={!revisor && registrado(ficha.puntos, ficha.contactos)} alCambiar={recargar} />
           <span className={`marca marca--${marca.tono}`}>{marca.texto}</span>
           {revisor && puedeEditar && (editando
             ? <Button size="small" severity="secondary" label="Volver a la ficha" onClick={() => setParametros({}, { replace: true })} />

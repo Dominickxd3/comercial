@@ -14,8 +14,10 @@ import { AdministracionModule } from './modulos/administracion/administracion.mo
 import { AuditoriaModule } from './modulos/auditoria/auditoria.module';
 import { CarteraModule } from './modulos/cartera/cartera.module';
 import { ClasificacionModule } from './modulos/clasificacion/clasificacion.module';
+import { ConsumoMapasModule } from './modulos/consumoMapas/consumo-mapas.module';
 import { ContactosModule } from './modulos/contactos/contactos.module';
 import { EvidenciasModule } from './modulos/evidencias/evidencias.module';
+import { PermisosModule } from './modulos/permisos/permisos.module';
 import { PuntosEntregaModule } from './modulos/puntosEntrega/puntos-entrega.module';
 import { ReportesModule } from './modulos/reportes/reportes.module';
 import { RevisionModule } from './modulos/revision/revision.module';
@@ -43,7 +45,7 @@ class RutaDesconocidaController {
     ConfigModule.forRoot({ isGlobal: true, load: [configuracion], envFilePath: join(__dirname, '../.env') }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
     DatabaseModule, AccesoModule, CarteraModule, ClasificacionModule, PuntosEntregaModule, ContactosModule, EvidenciasModule, AuditoriaModule, AdministracionModule, TiempoRealModule, SinConexionModule,
-    RevisionModule, ReportesModule, SincronizacionModule,
+    RevisionModule, ReportesModule, SincronizacionModule, ConsumoMapasModule, PermisosModule,
   ],
   controllers: [SaludController, RutaDesconocidaController],
   providers: [

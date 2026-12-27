@@ -5,6 +5,9 @@ const ACCESO: Record<string, [string, Nivel]> = {
   INGRESO: ['Ingresó al portal', 'success'], SALIDA: ['Cerró sesión', 'info'], SESION_VENCIDA: ['Sesión expirada', 'info'], INGRESO_RECHAZADO: ['Ingreso rechazado', 'error'],
   FOTO_RECHAZADA: ['Foto bloqueada por seguridad', 'error'],
   SESION_REEMPLAZADA: ['Sesión abierta en otro equipo', 'warn'], USUARIO_CREADO: ['Acceso creado', 'info'], USUARIO_MODIFICADO: ['Acceso modificado', 'info'],
+  ACCESO_SOLICITADO: ['Pide acceso al portal', 'warn'], ACCESO_NEGADO: ['Solicitud de acceso rechazada', 'info'],
+  PERMISOS_CAMBIADOS: ['Permisos cambiados', 'info'],
+  CLAVE_MAPA: ['Clave del mapa cambiada', 'warn'],
   EXPORTACION: ['Exportó clientes a Excel', 'info'],
   CARTERA_ASIGNADA: ['Cartera asignada', 'info'], CARTERA_RETIRADA: ['Cartera retirada', 'info'],
 };
@@ -28,7 +31,9 @@ export function redactar(fila: FilaNovedad, yo: number): Novedad {
   }
   const [titulo, nivel] = encabezado(fila);
   const quien = fila.persona && nombreCorto(fila.persona);
-  const partes = fila.origen === 'CLIENTE' ? [fila.cliente, fila.accion === 'OBSERVAR' ? fila.detalle : null, quien] : [quien, fila.accion === 'INGRESO' ? null : fila.detalle];
+  // Quien pide acceso todavía no es usuario: su nombre viene en el detalle y `persona` es su cuenta
+  const pide = fila.accion === 'ACCESO_SOLICITADO' || fila.accion === 'ACCESO_NEGADO';
+  const partes = pide ? [fila.detalle && nombreCorto(fila.detalle), fila.persona] : fila.origen === 'CLIENTE' ? [fila.cliente, fila.accion === 'OBSERVAR' ? fila.detalle : null, quien] : [quien, fila.accion === 'INGRESO' ? null : fila.detalle];
   return {
     id: `${fila.origen === 'CLIENTE' ? 'H' : 'A'}${fila.id}`, fecha: fila.fecha, nivel, titulo, texto: partes.filter(Boolean).join(' · '), clienteId: fila.clienteId,
     accion: fila.accion, persona: fila.persona, propia: fila.autorId === yo, alerta: fila.accion !== 'SALIDA' && fila.accion !== 'SESION_VENCIDA',

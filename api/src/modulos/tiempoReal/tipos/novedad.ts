@@ -18,6 +18,8 @@ export interface Novedad {
   alerta: boolean;
 }
 export interface Presente { nombre: string; rol: string; desde: Date }
+/** Clientes con una dirección por aprobar y desde cuándo espera la más antigua. */
+export interface Espera { clientes: number; desde: Date | null }
 export interface Marcas { historial: number; auditoria: number; erp: number }
 
 export abstract class NovedadesRepositorio {
@@ -29,4 +31,5 @@ export abstract class NovedadesRepositorio {
   abstract recientes(yo: { id: number; rol: string }): Promise<FilaNovedad[]>;
   /** Clientes que la persona empezó a registrar y no terminó. */
   abstract incompletos(yo: { id: number; rol: string }): Promise<number>;
+  abstract espera(yo: { id: number; rol: string }): Promise<Espera>;
 }

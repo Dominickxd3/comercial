@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Image } from 'primereact/image';
 
+import { FotoGuardada } from '../../../compartido/plantilla/FotoGuardada';
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
@@ -26,7 +26,7 @@ function Lista({ ruta, version }: { ruta: string; version: number }) {
           <ul className="revision__fotos">
             {fotos.map((foto, i) => (
               <li key={foto.id}>
-                <Image src={`/api/fotos/${foto.id}`} alt={`${nombreFoto(foto.tipo)}, versión ${fotos.length - i}`} preview loading="lazy" />
+                <FotoGuardada src={`/api/fotos/${foto.id}`} alt={`${nombreFoto(foto.tipo)}, versión ${fotos.length - i}`} />
                 <span>Versión {fotos.length - i} {foto.activa ? <span className="marca marca--listo">Vigente</span> : <span className="marca">Anterior</span>}</span>
                 <small>Subida por {nombreCorto(foto.subidaPor)}, {fechaHora(foto.subida)}</small>
                 {foto.retirada && <small>Retirada por {nombreCorto(foto.retiradaPor ?? 'alguien')}, {fechaHora(foto.retirada)}</small>}

@@ -1,5 +1,8 @@
 @use '../../estilos/tokens' as *;
 
+$lateral: 264px;
+$lateral-contraida: 76px;
+
 .portal { display: flex; min-height: 100dvh; }
 .portal__cuerpo { flex: 1; min-width: 0; }
 .portal__contenido { width: 100%; padding: 24px 16px 40px; }
@@ -10,7 +13,7 @@
 }
 
 .lateral {
-  position: sticky; top: 0; z-index: 20; display: flex; flex: none; flex-direction: column; width: 264px; height: 100dvh;
+  position: sticky; top: 0; z-index: 20; display: flex; flex: none; flex-direction: column; width: $lateral; height: 100dvh;
   border-right: 1px solid $line; background: $surface; transition: width 160ms ease;
 
   button { border: 0; background: none; color: $ink; font: inherit; cursor: pointer; }
@@ -38,6 +41,9 @@
   }
 }
 .lateral__seccion { overflow: hidden; }
+.lateral__lider { position: relative; a { padding-right: 44px; } }
+.lateral__desplegar { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 40px; height: 44px; border-radius: $radius; i { color: $muted; font-size: 0.75rem; transition: transform 160ms; } &[aria-expanded='true'] i { transform: rotate(180deg); } &:hover i { color: $ink; } &:focus-visible { outline-offset: -2px; } }
+.lateral__hijas a { padding-left: 24px; }
 .lateral__menu a:focus-visible { outline-offset: -2px; }
 .lateral__seccion p {
   margin: 12px 12px 6px; color: $muted; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
@@ -54,13 +60,14 @@
 .lateral__flechas { color: $muted; font-size: 0.75rem; }
 
 .lateral--contraida {
-  width: 76px;
+  width: $lateral-contraida;
 
   .lateral__marca { position: relative; justify-content: center; }
   // Se oculta a la vista, pero el lector de pantalla lo sigue leyendo
   .lateral__texto { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .lateral__flechas { display: none; }
   .lateral__menu a, .lateral__cuenta { position: relative; justify-content: center; padding-inline: 0; }
+  .lateral__desplegar { display: none; }
   .lateral__pie { flex-direction: column-reverse; }
   .lateral__cuenta { flex: none; width: 100%; }
   .lateral__seccion p { height: 1px; margin: 10px 8px; overflow: hidden; background: $line; color: transparent; }
@@ -69,7 +76,11 @@
 .portal__barra, .portal__inferior { display: none; }
 
 .menu-cuenta.p-menu {
-  width: 220px; padding: 6px; border: 1px solid $line; border-radius: $radius;
+  // Se abre a propósito: va por delante de los avisos
+  z-index: 3001 !important; width: 220px; padding: 6px; border: 1px solid $line; border-radius: $radius;
+
+  // La opción enfocada ya se marca con su fondo
+  .p-menu-list:focus-visible { outline: none; }
 
   .p-menuitem-link { min-height: 44px; padding: 0 12px; border-radius: $radius; }
   .p-menuitem-link .p-menuitem-icon, .p-menuitem-link .p-menuitem-text { color: $ink; font-size: 0.875rem; }
@@ -79,7 +90,9 @@
 
 @media (min-width: 768px) {
   .portal__contenido { padding-inline: 28px; }
-  .menu-cuenta.p-menu { margin-left: 12px; }
+  // Al costado del menú lateral, a la altura de la cuenta. PrimeReact escribe la posición en el elemento: por eso !important
+  .menu-cuenta.p-menu { position: fixed; inset: auto auto 12px calc($lateral + 8px) !important; }
+  .menu-cuenta--contraida.p-menu { left: calc($lateral-contraida + 8px) !important; }
 }
 
 .portal__mas.p-sidebar { height: auto !important; max-height: 85dvh; border-radius: $radius $radius 0 0; .p-sidebar-header { justify-content: space-between; } .p-sidebar-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); } a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: $radius; color: $ink; font-weight: 500; text-decoration: none; &.active { background: $activo; color: $ink; } } }
@@ -87,6 +100,8 @@
 // Celular: marca y cuenta arriba, opciones abajo al alcance del pulgar
 @media (max-width: 767px) {
   .lateral { display: none; }
+  // Arriba, justo debajo del botón de la cuenta
+  .menu-cuenta.p-menu { position: fixed; inset: 66px 12px auto auto !important; }
   .portal { display: block; }
   .portal__barra {
     position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px;

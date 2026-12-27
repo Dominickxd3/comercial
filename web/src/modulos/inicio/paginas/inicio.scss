@@ -2,16 +2,22 @@
 
 .inicio { h2 { margin: 0; font-size: 1rem; } ul, ol { margin: 0; padding: 0; list-style: none; } a { color: $ink; } }
 
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; @media (max-width: 1023px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid $line; border-radius: $radius;
+  @media (max-width: 1023px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 // El ícono en su cuadro gris, como en los indicadores y la tabla
 .inicio .cuadro { display: inline-grid; place-content: center; flex: none; width: 32px; height: 32px; border-radius: $radius; background: $activo; color: $ink; font-size: 1rem; }
+// Una sola franja: cada cifra separada de la otra por una línea
 .kpi {
-  display: grid; align-content: start; gap: 8px; padding: 16px 18px; border: 1px solid $line; border-radius: $radius; text-decoration: none; transition: border-color 150ms;
-  &:hover { border-color: $linea-fuerte; }
-  span { display: flex; align-items: center; gap: 10px; font-size: 0.875rem; font-weight: 600; }
-  strong { font-size: 2.25rem; line-height: 1.05; letter-spacing: -0.02em; }
-  small { color: $muted; font-size: 0.9375rem; }
-  @media (max-width: 767px) { padding: 12px; strong { font-size: 1.75rem; } }
+  display: grid; align-content: start; gap: 6px; padding: 16px 20px; box-shadow: 1px 0 0 $line, 0 1px 0 $line; text-decoration: none; transition: background 150ms;
+  &:hover { background: $soft; }
+  &:focus-visible { outline-offset: -2px; }
+  span { display: flex; align-items: center; gap: 8px; color: $muted; font-size: 0.875rem; }
+  .cuadro { width: auto; height: auto; background: none; color: $muted; font-size: 0.9375rem; }
+  strong { font-size: 1.625rem; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  small { color: $muted; font-size: 0.875rem; }
+  @media (max-width: 767px) { padding: 12px 14px; strong { font-size: 1.375rem; } }
 }
 
 .panel-inicio { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px; border: 1px solid $line; border-radius: $radius; > p { margin: 0; } .barras { --alto: 200px; span { background: $listo; } } @media (max-width: 767px) { padding: 16px; } }
@@ -49,10 +55,10 @@
   .pi-chevron-right { color: $muted; font-size: 0.8125rem; }
 }
 .avance__total {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px 16px; padding: 14px 16px; border-radius: $radius; background: $soft;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px 16px; padding: 4px 0;
   p { margin: 0; }
   strong { font-size: 1.75rem; line-height: 1; letter-spacing: -0.02em; }
-  progress { grid-column: 1 / -1; width: 100%; height: 10px; border: 0; border-radius: $radius; background: $line; appearance: none; &::-webkit-progress-bar { border-radius: $radius; background: $line; } &::-webkit-progress-value { min-width: 4px; border-radius: $radius; background: $listo; } &::-moz-progress-bar { background: $listo; } }
+  progress { grid-column: 1 / -1; width: 100%; height: 4px; overflow: hidden; border: 0; border-radius: $radius; background: $line; appearance: none; &::-webkit-progress-bar { border-radius: $radius; background: $line; } &::-webkit-progress-value { border-radius: $radius; background: $listo; } &::-moz-progress-bar { background: $listo; } }
 }
 .avance .avance__listo { color: $listo; i { font-size: 0.8125rem; } }
 
@@ -76,37 +82,52 @@
 }
 .kpi--listo strong { color: $listo; }
 .kpi--error strong { color: $error; }
-.inicio__equipo { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); gap: 16px; @media (max-width: 1023px) { grid-template-columns: minmax(0, 1fr); } }
+.inicio__equipo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; @media (max-width: 1279px) { grid-template-columns: minmax(0, 1fr); } }
 .inicio__titulo--ancho { display: grid; gap: 12px; }
+// El gráfico al costado de su lista; donde no entra, arriba
 .dona--tipos {
-  a { min-height: 44px; }
+  flex: 1; grid-template-columns: 148px minmax(0, 1fr); gap: 28px; min-height: 0;
+  .dona__grafico { width: 148px; strong { font-size: 1.375rem; } small { font-size: 0.8125rem; } }
+  a { min-height: 44px; font-size: 0.9375rem; }
+  .dona__muestra { width: 10px; height: 10px; }
   small { color: $muted; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-  b { min-width: 84px; text-align: right; }
-  @media (max-width: 479px) { small { font-size: 0.8125rem; } b { min-width: 70px; } }
+  b { min-width: 72px; font-size: 0.9375rem; text-align: right; }
+  @media (max-width: 479px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
-.dona--alta { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; ul { width: 100%; } }
-// Del más avanzado al menos: la barra se aclara con el puesto, el nombre y el número dicen lo mismo
-.inicio ol.mejores {
-  display: grid; counter-reset: puesto;
-  li { display: grid; grid-template-columns: 20px minmax(110px, 30%) minmax(0, 1fr) 68px; align-items: center; gap: 12px; min-height: 44px; counter-increment: puesto; &::before { content: counter(puesto); color: $muted; font-variant-numeric: tabular-nums; } }
-  a { text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
-  a, span { overflow-wrap: anywhere; }
-  b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  progress { width: 100%; height: 14px; border: 0; background: $line; appearance: none; &::-webkit-progress-bar { background: $line; } &::-webkit-progress-value { background: var(--barra); } &::-moz-progress-bar { background: var(--barra); } }
-  @for $i from 1 through 5 { li:nth-child(#{$i}) { --barra: #{rgba($listo, 1 - ($i - 1) * 0.12)}; } }
-  @media (max-width: 479px) { li { grid-template-columns: 16px minmax(90px, 36%) minmax(0, 1fr) 60px; gap: 8px; } }
+// Una fila por vendedor y al final el equipo, con las mismas columnas para compararlos de un vistazo
+.panel-inicio--mejores, .panel-inicio--composicion { display: flex; flex-direction: column; }
+.mejores {
+  display: grid;
+  li + li { border-top: 1px solid $line; }
+  li > * { display: grid; grid-template-columns: 32px minmax(0, 5fr) minmax(0, 4fr) 64px; align-items: center; gap: 4px 14px; min-height: 56px; margin: 0 -10px; padding: 8px 10px; border-radius: $radius; text-decoration: none; }
+  a { transition: background 150ms; &:hover { background: $soft; } }
+  .reciente__siglas { width: 32px; height: 32px; font-size: 0.75rem; }
+  b { font-size: 0.9375rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  progress { width: 100%; height: 4px; overflow: hidden; border: 0; border-radius: $radius; background: $line; appearance: none; &::-webkit-progress-bar { background: $line; } &::-webkit-progress-value { border-radius: $radius; background: $listo; } &::-moz-progress-bar { background: $listo; } }
+  progress:not([value='0'])::-webkit-progress-value { min-width: 4px; }
+  @media (max-width: 479px) { li > * { grid-template-columns: 32px minmax(0, 1fr) auto; } progress { grid-row: 2; grid-column: 2 / -1; } }
 }
-.mejores__equipo { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: $radius; background: $soft; font-weight: 600; }
+.mejores__quien { display: grid; min-width: 0; strong { font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; } small { color: $muted; font-size: 0.8125rem; } }
+.panel-inicio .mejores__nota { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: auto; padding-top: 12px; border-top: 1px solid $line; color: $muted; font-size: 0.875rem; a { font-weight: 600; } }
 
 .reciente {
   li + li { border-top: 1px solid $line; }
-  a { display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 3fr) auto 14px; align-items: center; gap: 4px 16px; min-height: 68px; margin: 0 -10px; padding: 12px 10px; border-radius: $radius; text-decoration: none; transition: background 150ms; &:hover { background: $soft; } }
+  a { display: grid; grid-template-columns: 32px minmax(0, 1fr) 172px 132px 164px 116px 176px 14px; align-items: center; gap: 4px 14px; min-height: 56px; margin: 0 -10px; padding: 8px 10px; border-radius: $radius; text-decoration: none; transition: background 150ms; &:hover { background: $soft; } }
   > li > a > i { color: $muted; font-size: 0.8125rem; }
-  time { color: $muted; font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  @media (max-width: 767px) { a { grid-template-columns: 40px minmax(0, 1fr) 14px; } .reciente__hechos, time { grid-column: 2; } > li > a > i { grid-column: 3; grid-row: 1; } }
+  .reciente__siglas { width: 32px; height: 32px; font-size: 0.75rem; }
+  time { color: $muted; font-size: 0.8125rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  // Donde no entran las columnas, las casillas van debajo del nombre, una tras otra
+  @media (max-width: 1499px) {
+    a { position: relative; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px 10px 12px 56px; }
+    .reciente__siglas { position: absolute; top: 13px; left: 10px; }
+    .reciente__quien { flex: 1 1 100%; }
+    > li > a > i { display: none; }
+    .reciente__casilla--nada { display: none; }
+    time { flex-basis: 100%; text-align: left; }
+  }
 }
+.reciente__casilla { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8125rem; white-space: nowrap; i { color: $muted; font-size: 0.8125rem; } }
+.reciente__casilla.reciente--listo { &, i { color: $listo; } }
+.reciente__casilla.reciente--error { &, i { color: $error; } }
 .reciente__siglas { display: grid; place-content: center; width: 40px; height: 40px; border-radius: $radius; background: $activo; font-size: 0.8125rem; font-weight: 600; }
 .reciente__quien { display: grid; min-width: 0; strong { font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; } small { color: $muted; font-size: 0.8125rem; } }
-.reciente__hechos { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.875rem; span { display: inline-flex; align-items: center; gap: 6px; } i { color: $muted; font-size: 0.875rem; } }
-.reciente__hechos .reciente--listo { &, i { color: $listo; } }
-.reciente__hechos .reciente--error { &, i { color: $error; } }

@@ -1,3 +1,4 @@
+import './comun/hilos';
 import 'reflect-metadata';
 
 import { resolve } from 'node:path';

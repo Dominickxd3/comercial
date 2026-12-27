@@ -17,7 +17,7 @@ function faltaHorario(texto: string): string | null {
 export function faltaPunto(datos: Datos): Faltantes<CampoPunto> {
   const horario = faltaHorario(datos.horario);
   return {
-    ...(!datos.punto && { punto: 'Falta la ubicación: busca la dirección o pulsa «Estoy en el local».' }),
+    ...(!datos.punto && { punto: 'Falta la ubicación: toca el mapa, pulsa «Estoy en el local» o busca la dirección.' }),
     ...(vacio(datos.nombre) && { nombre: 'Escribe el nombre del punto.' }),
     ...(vacio(datos.direccion) && { direccion: 'Escribe la dirección.' }),
     ...(vacio(datos.departamento) && { departamento: 'Elige el departamento.' }),

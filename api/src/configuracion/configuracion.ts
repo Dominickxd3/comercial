@@ -31,6 +31,11 @@ export default () => {
     },
     // Sin él, los clientes se actualizan solo con la tarea de cada 5 minutos
     erp: { servidorEnlazado: process.env.ERP_SERVIDOR_ENLAZADO?.trim() || '' },
+    // Consultas al día que permite Google por servicio: solo sirve para mostrar cuánto queda
+    mapas: { limiteDiario: entero(process.env.GOOGLE_MAPS_LIMITE_DIARIO, 100) },
+    // Privada de este equipo: revisión del antivirus, clave del mapa y fotos antiguas
     fotosDir: process.env.FOTOS_DIR?.trim() || '',
+    // Los archivos de los clientes; puede ser una carpeta compartida
+    archivosDir: process.env.ARCHIVOS_DIR?.trim() || '',
   };
 };

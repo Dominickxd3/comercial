@@ -14,6 +14,8 @@ export interface CambioEstado { estado: EstadoCuenta; motivo: string | null }
 export interface CuentaErp { cuenta: string; nombre: string; carteras: number }
 export interface Trabajador { id: number; nombre: string; cargo: string; area: string }
 export interface CuentaDirectorio extends CuentaErp { trabajadorId: number | null; cargo: string | null }
+/** Alguien que comprobó su identidad al ingresar y todavía no tiene acceso. `directa`: basta aceptarla, sin elegir nada. */
+export interface Solicitud { cuenta: string; nombre: string; fecha: Date; navegador: string | null; google: boolean; cargo: string | null; carteras: number; trabajadorId: number | null; directa: boolean }
 export interface UsuarioPortal {
   id: number; cuenta: string; nombre: string; rol: Rol; activo: boolean; estado: EstadoCuenta; trabajadorId: number | null; cargo: string | null; carteras: string[];
   /** null = no está en el ERP (cuenta de Google). */

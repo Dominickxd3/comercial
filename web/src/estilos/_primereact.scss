@@ -46,7 +46,12 @@
 .p-tooltip .p-tooltip-text { background: $surface; color: $ink; }
 .p-tooltip .p-tooltip-arrow { display: none; }
 
-.p-checkbox.p-highlight .p-checkbox-box { background: $ink; border-color: $ink; box-shadow: none; }
+.p-checkbox {
+  .p-checkbox-box { border: 1px solid $linea-fuerte; border-radius: $radius; }
+  &.p-highlight .p-checkbox-box, &.p-highlight:not(.p-disabled):has(.p-checkbox-input:hover) .p-checkbox-box { background: $ink; border-color: $ink; }
+  &:not(.p-disabled):has(.p-checkbox-input:hover) .p-checkbox-box, &:not(.p-disabled):has(.p-checkbox-input:focus-visible) .p-checkbox-box { border-color: $ink; box-shadow: none; }
+  &:not(.p-disabled):has(.p-checkbox-input:focus-visible) .p-checkbox-box { outline: 2px solid $ink; outline-offset: 2px; }
+}
 
 .p-dialog {
   border: 1px solid $line; border-radius: $radius; box-shadow: none;
@@ -90,3 +95,6 @@ a.p-button { font-weight: 600; }
   .p-datepicker-header { padding: 0 0 8px; }
 }
 .periodo__atajos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid $line; .p-button { justify-content: center; } }
+
+// Una pregunta se responde primero: va por delante de los avisos (3000) y del menú de la cuenta
+.p-dialog-mask:has(.p-confirm-dialog) { z-index: 3010 !important; }

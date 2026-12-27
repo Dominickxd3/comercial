@@ -22,7 +22,7 @@ export class ClasificacionService {
   principales(yo: Persona, texto: string) { return this.datos.principales(yo, texto); }
 
   async cambiar(contexto: Contexto, clienteId: number, cambio: Cambio): Promise<void> {
-    await this.cartera.exigirEdicion(contexto.yo, clienteId);
+    await this.cartera.exigirEdicion(contexto.yo, clienteId, 'CLASIFICAR');
     const [antes, puntos, contactos] = await Promise.all([this.datos.de(contexto.yo, clienteId), this.puntos.listar(contexto.yo, clienteId), this.contactos.listar(contexto.yo, clienteId)]);
     if (clasificacionCerrada(contexto.yo.rol, antes, puntos, contactos.length)) {
       throw new ConflictException('La clasificación ya está guardada. Si hay que cambiarla, pídeselo a tu supervisor.');

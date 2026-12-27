@@ -52,14 +52,17 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 
 ### Mapa y revisión
 
+- Todos los mapas usan el de Google insertado como página, que no usa la clave ni gasta la cuota; los íconos se dibujan encima. Sin internet se usa OpenFreeMap; las zonas ya vistas quedan guardadas en el equipo.
 - Mapa de clientes con un ícono por tipo y el nombre. Al tocar uno, el mapa se acerca y muestra su ficha.
 - Bandeja para aprobar un registro o pedir su corrección, con el historial de cambios.
 
 ### Administración
 
 - **Equipo:** los vendedores y sus carteras.
+- **Consumo de mapas:** consultas a Google Maps de hoy y del mes, por servicio. Desde ahí se cambia la clave del mapa, que se prueba con Google antes de guardarse.
 - **Avance comercial:** cuánto lleva registrado cada vendedor. También hay reportes en Excel.
 - **Usuarios y accesos:** dar acceso, cambiar el rol, suspender y cerrar sesiones. Las cuentas no se eliminan.
+- **Solicitudes de acceso:** quien comprueba su cuenta del ERP o de Google y aún no tiene acceso queda como solicitud; el administrador recibe el aviso y la acepta o la rechaza ahí mismo.
 - **Seguridad y auditoría:** quién hizo qué, cuándo y desde dónde, con mapa; ingresos fallidos, cambios de permisos, sesiones abiertas y accesos suspendidos.
 - **Sincronización ERP:** resultado de cada copia y qué cambió.
 
@@ -86,7 +89,7 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 | Web | React 18, TypeScript, Vite 7, PrimeReact 10, SCSS |
 | API | NestJS 11 sobre Fastify, WebSocket |
 | Base de datos | SQL Server 2014 (`DB_GP_Comercial`) |
-| Mapas | Google Maps y Places |
+| Mapas | Google Maps insertado, sin clave; Google Places solo para buscar una dirección; OpenFreeMap con MapLibre sin internet |
 | Fotos | Sharp (WebP) y Microsoft Defender |
 | Producción | Windows Server con IIS como proxy inverso |
 
@@ -155,6 +158,9 @@ Los scripts están en `database/`, se ejecutan en orden y los aplica una persona
 | 011 | Observaciones del punto de entrega |
 | 012 | Apartados que se piden corregir |
 | 013 | Tipo de foto «Foto del cliente» |
+| 014 | Consumo de Google Maps por día |
+| 015 | Permisos por persona, acción por acción: qué ve, qué registra, cambia o quita, qué exporta y qué recibe en tiempo real |
+| 016 | Índices para que las consultas principales respondan rápido |
 
 La copia corre cada 5 minutos. Con `ERP_SERVIDOR_ENLAZADO` configurado y alguna pantalla abierta, la API revisa además cada 10 segundos si algo cambió, solo leyendo, y adelanta la copia.
 
@@ -164,9 +170,9 @@ Si se repite el 002, hay que volver a ejecutar el 008. El código debe ser compa
 
 - **Ingreso:** con el usuario del ERP o con Google, y solo si un administrador dio acceso. La API no guarda contraseñas. Cinco fallos bloquean la cuenta 10 minutos.
 - **Sesión:** una por persona, de 12 horas como máximo y 4 sin uso. Se puede cerrar al instante desde administración.
-- **Permisos:** los decide el servidor en cada petición. La web descarga solo las pantallas del rol.
+- **Permisos:** los decide el servidor en cada petición. Cada rol trae los suyos y el administrador los cambia por persona en Seguridad > Permisos; valen al instante. La web descarga solo las pantallas permitidas.
 - **Salida de personal:** si la cuenta queda inactiva en el ERP o la persona cesa, pierde el acceso en la siguiente copia.
-- **Fotos:** se analizan, se vuelven a generar sin datos ocultos y se guardan en una carpeta privada. Nunca se conserva el archivo original.
+- **Fotos:** se analizan, se vuelven a generar sin datos ocultos y se guardan en la carpeta de archivos (`ARCHIVOS_DIR`) ordenadas en año, mes, día y cliente. Nunca se conserva el archivo original.
 - **Protección general:** límite de peticiones, cookie `HttpOnly` y rechazo de las órdenes enviadas desde otras páginas.
 
 ## Pruebas

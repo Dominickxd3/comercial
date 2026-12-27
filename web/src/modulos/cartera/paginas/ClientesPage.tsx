@@ -58,7 +58,7 @@ export function ClientesPage() {
     <div className="modulo">
       <header className="modulo__titulo">
         <div><h1>{vendedor ? 'Mis clientes' : 'Clientes'}</h1><p>{lista.datos ? cuenta(lista.datos.total, 'registro', 'registros') : 'Buscando…'}</p></div>
-        <BotonExcel ruta={`/exportacion/clientes?${pedido}`} nombre="clientes.xlsx" />
+        <BotonExcel ruta={`/exportacion/clientes?${pedido}`} nombre="clientes.xlsx" permiso="XLS_CLIENTES" />
       </header>
       <TarjetasFiltro nombre="Situación" valor={filtro} opciones={tarjetas} alElegir={(elegida) => cambiar({ filtro: elegida })} />
       <div className="modulo__barra clientes__barra">

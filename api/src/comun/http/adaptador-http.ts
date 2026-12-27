@@ -4,15 +4,15 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 
 import { rutaDe } from './web-host';
 
-/** De dónde puede cargar cosas la web: la propia página y Google (mapa e ingreso). */
+/** De dónde puede cargar cosas la web: la propia página, el mapa libre y Google (buscar direcciones e ingreso). */
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval' blob: https://maps.googleapis.com https://maps.gstatic.com https://accounts.google.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://*.googleusercontent.com https://*.google.com",
-  "connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com",
-  'frame-src https://accounts.google.com',
+  "connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://tiles.openfreemap.org",
+  'frame-src https://accounts.google.com https://www.google.com',
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

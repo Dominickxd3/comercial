@@ -5,7 +5,7 @@ import { Throttle } from '@nestjs/throttler';
 import { TIPO_XLSX } from '../../../comun/excel/libro';
 import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
 import { parseId } from '../../../comun/validaciones/campos';
-import { Origen, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
+import { Origen, Requiere, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
 import { AuditoriaService } from '../servicios/auditoria.service';
 import { parseActividad } from '../validaciones/registro.validacion';
 
@@ -15,7 +15,7 @@ export class AuditoriaController {
   constructor(private readonly auditoria: AuditoriaService) {}
 
   @Get('clientes/:id/historial')
-  @SoloRoles('SUPERVISOR', 'ADMIN')
+  @Requiere('HISTORIAL')
   @ApiOperation({ summary: 'Cambios registrados en un cliente' })
   async historial(@Yo() yo: Persona, @Param('id') id: string) { return { cambios: await this.auditoria.historial(yo, parseId(id, 'El cliente')) }; }
 

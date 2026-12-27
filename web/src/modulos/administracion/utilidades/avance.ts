@@ -18,9 +18,9 @@ export function avanceDe(vendedores: Vendedor[], carteras: Cartera[]): AvanceVen
 }
 
 /** De todo el equipo, contando una sola vez cada cartera compartida. */
-export function avanceGeneral(vendedores: Pick<Vendedor, 'carteras'>[], carteras: Pick<Cartera, 'codigo' | 'clientes' | 'cumplen'>[]): number {
+export function avanceGeneral(vendedores: Pick<Vendedor, 'carteras'>[], carteras: Pick<Cartera, 'codigo' | 'clientes' | 'cumplen'>[]): { clientes: number; cumplen: number } {
   const codigos = new Set(vendedores.flatMap((vendedor) => vendedor.carteras));
   const suyas = carteras.filter(({ codigo }) => codigos.has(codigo));
   const suma = (campo: 'clientes' | 'cumplen') => suyas.reduce((total, cartera) => total + cartera[campo], 0);
-  return suma('clientes') ? Math.floor((suma('cumplen') / suma('clientes')) * 100) : 0;
+  return { clientes: suma('clientes'), cumplen: suma('cumplen') };
 }

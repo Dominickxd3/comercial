@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
-import type { Persona } from '../../../comun/tipos/persona';
+import type { Permiso, Persona } from '../../../comun/tipos/persona';
 import type { Contexto } from '../../auditoria/tipos/registro';
 import { CarteraService } from '../../cartera/servicios/cartera.service';
 import { PuntosService } from '../../puntosEntrega/servicios/puntos.service';
@@ -17,7 +17,7 @@ export class ContactosService {
   }
 
   async crear(contexto: Contexto, clienteId: number, datos: DatosContacto): Promise<number> {
-    await this.comprobar(contexto.yo, clienteId, datos);
+    await this.comprobar(contexto.yo, clienteId, datos, 'CONT_CREAR');
     const puntos = await this.puntos.listar(contexto.yo, clienteId);
     if (!puntos.some(({ fotos }) => fotos > 0)) throw new ConflictException('Primero agrega la foto del cliente: sin ella no se pueden guardar los contactos.');
     if (contactosCompletos(contexto.yo.rol, puntos, await this.contactos.deCliente(clienteId), datos.puntoId)) {
@@ -27,22 +27,22 @@ export class ContactosService {
   }
 
   async actualizar(contexto: Contexto, clienteId: number, id: number, datos: DatosContacto): Promise<void> {
-    await this.comprobar(contexto.yo, clienteId, datos);
+    await this.comprobar(contexto.yo, clienteId, datos, 'CONT_CAMBIAR');
     const anteriores = await this.contacto(clienteId, id);
     await this.exigirAbierto(contexto.yo, anteriores);
     await this.contactos.actualizar(id, datos, { ...contexto, clienteId, operacion: 'MODIFICAR', anteriores, nuevos: datos });
   }
 
   async retirar(contexto: Contexto, clienteId: number, id: number): Promise<void> {
-    await this.cartera.exigirEdicion(contexto.yo, clienteId);
+    await this.cartera.exigirEdicion(contexto.yo, clienteId, 'CONT_QUITAR');
     const anteriores = await this.contacto(clienteId, id);
     await this.exigirAbierto(contexto.yo, anteriores);
     await this.contactos.retirar(id, { ...contexto, clienteId, operacion: 'RETIRAR', anteriores, nuevos: null });
   }
 
-  private async comprobar(yo: Persona, clienteId: number, { puntoId }: DatosContacto): Promise<void> {
-    if (puntoId === null) await this.cartera.exigirEdicion(yo, clienteId);
-    else await this.puntos.editable(yo, clienteId, puntoId);
+  private async comprobar(yo: Persona, clienteId: number, { puntoId }: DatosContacto, permiso: Permiso): Promise<void> {
+    if (puntoId === null) await this.cartera.exigirEdicion(yo, clienteId, permiso);
+    else await this.puntos.editable(yo, clienteId, puntoId, permiso);
   }
 
   private async exigirAbierto(yo: Persona, { clienteId, puntoId }: ContactoGuardado): Promise<void> {

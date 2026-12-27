@@ -194,7 +194,7 @@ La ficha del vendedor tiene tres pestañas independientes (Ubicación, Fotograf�
 ## 7. Repositorios, pruebas y mantenimiento
 
 - Un repositorio con workspaces `web/` y `api/`, siguiendo la estructura de RutasGP, documentación en `docs/` y reglas en `CLAUDE.md` o `AGENTS.md`.
-- Cambios de base con scripts numerados y repetibles en `database/`: 001 tablas, 002 sincronización, 003 tarea, 004 usuarios y trabajadores del ERP, 005 primer administrador, 006 permisos, 007 carteras, 008 clientes con movimiento, 009 clasificación y ubicación, 010 suspensión, 011 observaciones del punto, 012 apartados por corregir, 013 tipo «Foto del cliente».
+- Cambios de base con scripts numerados y repetibles en `database/`: 001 tablas, 002 sincronización, 003 tarea, 004 usuarios y trabajadores del ERP, 005 primer administrador, 006 permisos, 007 carteras, 008 clientes con movimiento, 009 clasificación y ubicación, 010 suspensión, 011 observaciones del punto, 012 apartados por corregir, 013 tipo «Foto del cliente», 014 consumo de Google Maps.
 - Uso de Git, revisión de cambios y archivo bloqueado de dependencias. No publicar archivos `.env` ni secretos.
 - `npm ci`, `npm run typecheck`, `npm test` y `npm run build` antes de publicar.
 - Pruebas críticas: un vendedor no ve clientes de otro, reasignación ERP modifica el acceso, guardado de puntos y fotos correcto, conflicto de revisión concurrente, revocación de sesión anterior y recuperación ante fallo de sincronización.

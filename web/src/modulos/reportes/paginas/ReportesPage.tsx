@@ -14,7 +14,7 @@ import { atajos, barrasDe, esteMes, type Periodo, type Rango, rangoDe, tituloBar
 type Medida = 'clientes' | 'ubicaciones' | 'fotos' | 'contactos' | 'clasificaciones' | 'aprobados' | 'observados';
 type Fila = Record<Medida, number> & { clave: string; nombre: string };
 interface Reporte extends Rango { periodo: Periodo; serie: { inicio: string; clientes: number; aprobados: number }[]; filas: Fila[] }
-const MEDIDAS: [Medida, string][] = [['clientes', 'Clientes trabajados'], ['ubicaciones', 'Ubicaciones'], ['fotos', 'Fotografías'], ['contactos', 'Contactos'], ['clasificaciones', 'Clasificaciones'], ['aprobados', 'Aprobados'], ['observados', 'Observados']];
+const MEDIDAS: [Medida, string][] = [['clientes', 'Clientes'], ['ubicaciones', 'Ubicaciones'], ['fotos', 'Fotografías'], ['contactos', 'Contactos'], ['clasificaciones', 'Clasificaciones'], ['aprobados', 'Aprobados'], ['observados', 'Observados']];
 const PERIODO: Record<Periodo, string> = { dia: 'día', semana: 'semana', mes: 'mes' };
 
 export function ReportesPage() {
@@ -29,8 +29,8 @@ export function ReportesPage() {
   return (
     <div className="modulo">
       <header className="modulo__titulo">
-        <div><h1>Reportes comerciales</h1><p>Cuenta clientes distintos: corregir varias veces la misma dirección vale uno.</p></div>
-        <BotonExcel ruta={`/reportes/avance/excel?${pedido}`} nombre="avance.xlsx" />
+        <div><h1>Reportes comerciales</h1><p>Cuántos clientes distintos trabajó cada persona</p></div>
+        <BotonExcel ruta={`/reportes/avance/excel?${pedido}`} nombre="avance.xlsx" permiso="XLS_REPORTES" />
       </header>
       <div className="modulo__barra">
         <CampoPeriodo value={{ desde, hasta }} atajos={atajos()} onChange={cambiar} />
@@ -41,22 +41,23 @@ export function ReportesPage() {
       </div>
       {!datos ? error ? <ErrorCarga texto={error} reintentar={recargar} /> : <Cargando /> : (
         <>
-          {barras.length > 1 && <section className="seccion">
-            <h2>Clientes trabajados por {PERIODO[datos.periodo]}</h2>
-            <Barras alTocar={(inicio) => cambiar(rangoDe(datos.periodo, inicio, datos))} barras={barras.map(({ inicio, clientes, aprobados }) => ({ clave: inicio, valor: clientes, titulo: tituloBarra(datos.periodo, inicio),
-              detalle: `${tituloRango(rangoDe(datos.periodo, inicio, datos))}: ${cuenta(clientes, 'cliente trabajado', 'clientes trabajados')}, ${cuenta(aprobados, 'aprobado', 'aprobados')}` }))} />
-            <p className="modulo__nota">Toca una barra para ver solo {datos.periodo === 'semana' ? 'esa semana' : `ese ${PERIODO[datos.periodo]}`}. Para volver, usa el calendario.</p>
-          </section>}
           <section className="seccion">
             <h2>{tituloRango(datos)}</h2>
             {datos.filas.length === 0 ? <Vacio icono="pi-chart-line" titulo="Sin actividad en este período" /> : (
               <table className="rejilla">
                 <thead><tr><th>Persona</th>{MEDIDAS.map(([id, texto]) => <th key={id} className="rejilla__numero">{texto}</th>)}</tr></thead>
-                <tbody>{datos.filas.map((fila) => <tr key={fila.clave}><td className="rejilla__principal"><strong title={fila.nombre}>{nombreCorto(fila.nombre)}</strong></td>{MEDIDAS.map(([id, texto]) => <td key={id} data-titulo={texto} className="rejilla__numero">{fila[id].toLocaleString('es-PE')}</td>)}</tr>)}</tbody>
+                <tbody>{datos.filas.map((fila) => <tr key={fila.clave}><td className="rejilla__principal"><strong title={fila.nombre}>{nombreCorto(fila.nombre)}</strong></td>{MEDIDAS.map(([id, texto]) => <td key={id} data-titulo={texto} className={`rejilla__numero ${fila[id] ? '' : 'rejilla__cero'}`}>{fila[id].toLocaleString('es-PE')}</td>)}</tr>)}</tbody>
+                {datos.filas.length > 1 && <tfoot><tr><td className="rejilla__principal">Suma del equipo</td>{MEDIDAS.map(([id, texto]) => <td key={id} data-titulo={texto} className="rejilla__numero">{datos.filas.reduce((suma, fila) => suma + fila[id], 0).toLocaleString('es-PE')}</td>)}</tr></tfoot>}
               </table>
             )}
             <p className="modulo__nota">Aprobados y observados cuentan para quien registró la dirección, no para quien la revisó.</p>
           </section>
+          {barras.length > 1 && <section className="seccion seccion--grafico">
+            <h2>Clientes trabajados por {PERIODO[datos.periodo]}</h2>
+            <Barras alTocar={(inicio) => cambiar(rangoDe(datos.periodo, inicio, datos))} barras={barras.map(({ inicio, clientes, aprobados }) => ({ clave: inicio, valor: clientes, titulo: tituloBarra(datos.periodo, inicio),
+              detalle: `${tituloRango(rangoDe(datos.periodo, inicio, datos))}: ${cuenta(clientes, 'cliente trabajado', 'clientes trabajados')}, ${cuenta(aprobados, 'aprobado', 'aprobados')}` }))} />
+            <p className="modulo__nota">Toca una barra para ver solo {datos.periodo === 'semana' ? 'esa semana' : `ese ${PERIODO[datos.periodo]}`}.</p>
+          </section>}
         </>
       )}
     </div>

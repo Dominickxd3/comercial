@@ -90,13 +90,7 @@ dl.ubicacion__datos, dl.horario, dl.horario__horas { margin: 0; }
 .aviso-ubicacion__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .mapa-punto { position: relative; overflow: hidden; border-radius: $radius; }
-.mapa-punto__lienzo { height: clamp(240px, 36dvh, 380px); border-radius: $radius; background: $soft; }
-.mapa-punto__falla { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; border-radius: $radius; background: $soft; text-align: center; }
-// Nombre al lado del marcador, con borde blanco, como en Google Maps
-.mapa-punto__etiqueta {
-  transform: translateX(calc(50% + 22px)); white-space: nowrap;
-  text-shadow: 0 0 2px #fff, 1px 1px 1px #fff, -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, 0 0 4px #fff;
-}
+.mapa-punto .mapa-google, .mapa-punto .mapa-marcas__lienzo { height: clamp(290px, 36dvh, 380px); }
 
 .buscador {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;

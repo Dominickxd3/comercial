@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'primereact/button';
-import { Image } from 'primereact/image';
 
+import { FotoGuardada } from '../../../compartido/plantilla/FotoGuardada';
 import { api } from '../../../compartido/api/api';
 import { CampoLista } from '../../../compartido/formulario/CampoLista';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
@@ -19,7 +19,9 @@ interface Props { ruta: string; cliente: Cliente; punto: Punto | null; fotos: Fo
   /** Las guardadas ya no se cambian ni se quitan. */
   cerradas: boolean;
   /** Registro completo: tampoco se agregan. */
-  completas: boolean; alCambiar: () => void; alContinuar: () => void }
+  completas: boolean;
+  /** Lo que le permitió un administrador. Cambiar una foto es agregar la nueva y quitar la anterior. */
+  agrega: boolean; quita: boolean; alCambiar: () => void; alContinuar: () => void }
 
 /** Un lugar para agregar una foto; `tipo` es lo que la persona eligió. */
 interface Recuadro { id: string; tipo: Foto['tipo'] | null }
@@ -30,7 +32,7 @@ const otroRecuadro = (): Recuadro => ({ id: `nueva-${siguiente++}`, tipo: null }
 const enCola = (foto: Foto | null): number => (foto?.url ? Number(foto.id.replace('cola-', '')) : 0);
 
 /** Las fotos del punto y un recuadro para agregar otra, indicando qué muestra; se pueden abrir más recuadros. Cada foto se guarda en cuanto se elige, sin esperar a la ubicación ni a los contactos. */
-export function PanelFotos({ ruta, cliente, punto, fotos, cerradas, completas, alCambiar, alContinuar }: Props) {
+export function PanelFotos({ ruta, cliente, punto, fotos, cerradas, completas, agrega, quita, alCambiar, alContinuar }: Props) {
   const { exito, error, preguntar } = useAvisos();
   const { usuario } = useSesion();
   const [ocupada, setOcupada] = useState<string | null>(null);
@@ -80,26 +82,26 @@ export function PanelFotos({ ruta, cliente, punto, fotos, cerradas, completas, a
 
   return (
     <div>
-      {completas ? <Cerrado>Ya están guardadas. Podrás cambiarlas si te piden una corrección.</Cerrado>
+      {!agrega && !completas ? <Cerrado>No tienes permiso para agregar fotos. Pídelo a un administrador.</Cerrado> : completas ? <Cerrado>Ya están guardadas. Podrás cambiarlas si te piden una corrección.</Cerrado>
         : <p className="panel__ayuda">Obligatoria: sin al menos una foto el registro no se completa ni se pueden guardar los contactos. Se guardan al elegirlas{cerradas ? ' y no se pueden cambiar ni quitar. Agrega todas antes de guardar el contacto: después solo se abren si te piden una corrección.' : '.'}</p>}
       <ul className="casillas">
         {[...fotos].sort((a, b) => orden(a) - orden(b)).map((foto) => {
           const nombre = nombreFoto(foto.tipo);
           return (
             <li key={foto.id} className="casilla" aria-busy={ocupada === foto.id}>
-              <Image src={foto.url ?? `/api/fotos/${foto.id}`} alt={nombre} preview loading="lazy" />
+              <FotoGuardada src={foto.url ?? `/api/fotos/${foto.id}`} alt={nombre} />
               <strong>{nombre}</strong>
               {foto.url && <span className="marca marca--pendiente"><i className="pi pi-cloud-upload" aria-hidden="true" /> Por subir</span>}
-              {ocupada === foto.id ? guardando : !completas && (!cerradas || foto.url) && (
+              {ocupada === foto.id ? guardando : !completas && (!cerradas || foto.url) && (quita || foto.url) && (
                 <div className="casilla__acciones">
-                  {origenes(foto.tipo, nombre, foto, foto.id)}
+                  {agrega && origenes(foto.tipo, nombre, foto, foto.id)}
                   <Button type="button" text size="small" icon="pi pi-trash" aria-label={`Quitar foto: ${nombre}`} disabled={ocupada !== null} onClick={() => void quitar(foto)} />
                 </div>
               )}
             </li>
           );
         })}
-        {!completas && recuadros.map(({ id }, i) => {
+        {!completas && agrega && recuadros.map(({ id }, i) => {
           const { actual, opciones } = turnos[i]!;
           return (
             <li key={id} className="casilla casilla--nueva" aria-busy={ocupada === id}>
@@ -114,7 +116,7 @@ export function PanelFotos({ ruta, cliente, punto, fotos, cerradas, completas, a
             </li>
           );
         })}
-        {!completas && cabeOtro && <li><button type="button" className="casilla__otra" disabled={ocupada !== null} onClick={() => setRecuadros([...recuadros, otroRecuadro()])}><i className="pi pi-plus" aria-hidden="true" /> Agregar foto</button></li>}
+        {!completas && agrega && cabeOtro && <li><button type="button" className="casilla__otra" disabled={ocupada !== null} onClick={() => setRecuadros([...recuadros, otroRecuadro()])}><i className="pi pi-plus" aria-hidden="true" /> Agregar foto</button></li>}
       </ul>
       {camara && <Camara titulo={camara.nombre} alCerrar={() => setCamara(null)} alUsar={(archivo) => { setCamara(null); void guardar(camara.tipo, 'CAMARA', camara.foto, camara.lugar, archivo); }} />}
       <footer className="panel__pie"><p /><Button type="button" label="Continuar" icon="pi pi-arrow-right" iconPos="right" disabled={ocupada !== null || fotos.length === 0} onClick={alContinuar} /></footer>

@@ -56,12 +56,14 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   const [error, setError] = useState<string | null>(null);
   const [ubicando, setUbicando] = useState(false);
   const [centrado, setCentrado] = useState(0);
+  // Solo a quien está buscando en Google se le consulta, al mover, qué calle hay ahí: cada consulta gasta cuota
+  const [buscado, setBuscado] = useState(false);
   const [revisado, setRevisado] = useState(false);
   const [quitadas, setQuitadas] = useState(0);
   // Se guarda contra la versión que la persona tenía a la vista: así se detecta si otra guardó mientras tanto
   const version = useRef(punto?.version ?? '');
   const cambiar = (cambio: Partial<DatosPunto>) => { setTocado(true); setDatos((antes) => ({ ...antes, ...cambio })); };
-  const { resultado, cercana, comprobando, alMover, olvidar } = useEvaluacion(ruta, datos, (marcador, lugar) =>
+  const { resultado, cercana, comprobando, alMover, olvidar, recordar } = useEvaluacion(ruta, datos, (marcador, lugar) =>
     setDatos((antes) => ({ ...antes, marcador, ...direccionAlMover(base, antes, marcador?.direccion ? limpiar('direccion', marcador.direccion) : null, lugar) })));
   const diferente = resultado?.estado === 'REVISAR' ? resultado : null;
   const { google } = datos;
@@ -100,7 +102,9 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     const direccion = limpiar('direccion', address || name).slice(0, 250);
     const oficial = lugarOficial(lugar);
     olvidar();
+    recordar(encontrado, { direccion, lugar: oficial });
     setLocalizado(name);
+    setBuscado(true);
     const deBusqueda = { punto: encontrado, google: { ...encontrado, placeId: id }, direccion, ...oficial };
     setBase(baseDe({ ...datos, ...deBusqueda }));
     cambiar({ ...deBusqueda, marcador: { direccion, distrito: oficial.distrito }, diferenciaAceptada: false });
@@ -108,6 +112,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   /** Vuelve a dejar el lugar como en `base`; la referencia, el horario y las observaciones no se tocan. */
   function dejarLugar({ direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada }: DatosPunto) {
     olvidar();
+    setBuscado(false);
     setLocalizado(null);
     setError(null);
     const nuevos = { ...datos, direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada };
@@ -127,7 +132,8 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
 
   function mover(lugar: Coordenadas) {
     cambiar({ punto: lugar, marcador: null, diferenciaAceptada: false });
-    alMover(lugar);
+    // Sin búsqueda no se gasta en preguntar qué calle hay ahí: la dirección se escribe o se conserva
+    if (buscado) alMover(lugar); else olvidar();
   }
 
   async function usarMiLugar() {
@@ -136,6 +142,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     setUbicando(false);
     if ('motivo' in lugar) { setError(lugar.motivo === 'BLOQUEADA' ? 'El navegador tiene bloqueada la ubicación. Permítela para este sitio.' : 'No se pudo obtener tu ubicación. Sal a un lugar abierto e intenta de nuevo.'); setTocado(true); return; }
     setError(null);
+    setBuscado(false);
     cambiar({ punto: exacto(lugar), google: null, marcador: null, diferenciaAceptada: false });
   }
 
@@ -213,9 +220,9 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
       </div>
 
       <div className="ubicacion__mapa">
-        <MapaPunto punto={datos.punto} centro={cliente.latitudErp !== null && cliente.longitudErp !== null ? { latitude: cliente.latitudErp, longitude: cliente.longitudErp } : null}
-          etiqueta={nombreLugar ?? (datos.nombre === 'Local' ? undefined : datos.nombre)} centrado={centrado} alMover={mover} />
-        {(faltan.punto || !datos.punto) && <p className={`ubicacion__ayuda ${faltan.punto ? 'campo--falta' : ''}`} role={faltan.punto ? 'alert' : undefined}>{faltan.punto ?? 'Busca la dirección o pulsa «Estoy en el local». El mapa es solo de referencia.'}</p>}
+        <MapaPunto cliente={cliente} punto={datos.punto} centro={cliente.latitudErp !== null && cliente.longitudErp !== null ? { latitude: cliente.latitudErp, longitude: cliente.longitudErp } : null}
+          centrado={centrado} alMover={mover} />
+        <p className={`ubicacion__ayuda ${faltan.punto ? 'campo--falta' : ''}`} role={faltan.punto ? 'alert' : undefined}>{faltan.punto ?? (datos.punto ? 'Arrastra el ícono o toca el mapa para moverlo.' : 'Toca el mapa en el lugar exacto, pulsa «Estoy en el local» o busca la dirección.')}</p>
       </div>
 
       {(!compacto || tocado) && <div className="ubicacion__datos">

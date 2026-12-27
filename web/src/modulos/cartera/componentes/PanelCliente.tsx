@@ -3,7 +3,7 @@ import { Button } from 'primereact/button';
 
 import { Cargando, ErrorCarga } from '../../../compartido/plantilla/Estados';
 import { VentanaFlotante } from '../../../compartido/plantilla/VentanaFlotante';
-import { useSesion } from '../../acceso/contexto/SesionContext';
+import { REGISTRO, useSesion } from '../../acceso/contexto/SesionContext';
 import { useFichaCliente } from '../hooks/useFichaCliente';
 import { TIPO } from '../utilidades/pendientes';
 import { situacion } from '../utilidades/situacion';
@@ -16,11 +16,11 @@ interface Props { id: number; alCerrar: () => void; alCambiar?: () => void; alVe
 
 /** Ficha del cliente sin salir de la lista. Para registrar o corregir se abre completa. */
 export function PanelCliente({ id, alCerrar, alCambiar, alVerTerceros }: Props) {
-  const { usuario } = useSesion();
+  const { usuario, puede } = useSesion();
   const navegar = useNavigate();
   const { ruta, version, datos, error, recargar } = useFichaCliente(String(id));
   const revisor = usuario?.rol !== 'VENDEDOR';
-  const puedeEditar = usuario?.rol !== 'DISTRIBUCION';
+  const puedeEditar = REGISTRO.some(puede);
   const marca = datos && situacion(datos.cliente, datos.puntos, revisor);
   return (
     <VentanaFlotante ancho="grande" alCerrar={alCerrar} titulo={(

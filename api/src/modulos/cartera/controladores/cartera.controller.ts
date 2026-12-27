@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 
 import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
 import { parseId } from '../../../comun/validaciones/campos';
-import { Origen, Yo } from '../../acceso/guardias/sesion.guard';
+import { Origen, Requiere, Yo } from '../../acceso/guardias/sesion.guard';
 import { CarteraService } from '../servicios/cartera.service';
 import { parseAcotado, parseCartera } from '../validaciones/cartera.validacion';
 
@@ -30,6 +30,7 @@ export class CarteraController {
   supervisores(@Yo() yo: Persona) { return this.cartera.supervisores(yo); }
 
   @Get('exportacion/clientes')
+  @Requiere('XLS_CLIENTES')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Header('Content-Disposition', 'attachment; filename="clientes.xlsx"')
   @ApiOperation({ summary: 'Excel con los clientes filtrados. Cada persona exporta solo lo que puede ver' })

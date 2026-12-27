@@ -9,5 +9,6 @@ test('cada notificación lleva a donde se resuelve', () => {
   assert.deepEqual(de('ASIGNADOS').filtros, { filtro: 'nuevos' });
   assert.deepEqual([de('USUARIO_CREADO').a, de('USUARIO_CREADO').filtros], ['/usuarios', { buscar: 'Ana' }]);
   assert.deepEqual([de('INGRESO_RECHAZADO').a, de('INGRESO_RECHAZADO').filtros], ['/auditoria', { grupo: 'RECHAZOS', buscar: 'Ana' }]);
+  assert.equal(de('ACCESO_SOLICITADO').a, '/usuarios');
   assert.equal(de('SESION_REEMPLAZADA').filtros?.grupo, 'INGRESOS');
 });

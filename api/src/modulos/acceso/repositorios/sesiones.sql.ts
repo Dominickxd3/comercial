@@ -4,13 +4,14 @@ import sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { OrigenPeticion, Persona, Rol } from '../../../comun/tipos/persona';
 import type { PuntoEquipo } from '../../auditoria/tipos/registro';
+import { leerExcepciones, permisosDe } from '../utilidades/permisos';
 import {
-  type AperturaSesion, type CuentaPortal, type EstadoSesion, type MotivoCierre, type SesionPrevia, SesionesRepositorio,
+  type AperturaSesion, type SesionAbierta, type CuentaPortal, type EstadoSesion, type EstadoSolicitud, type MotivoCierre, type SesionPrevia, SesionesRepositorio,
 } from '../tipos/sesion';
 
 interface FilaSesion {
   id: number; cuenta: string; nombre: string; rol: Rol; cerrada: Date | null; motivo: MotivoCierre | null;
-  vencida: number; habilitada: number; ultimo: Date | null;
+  vencida: number; habilitada: number; ultimo: Date | null; excepciones: string | null;
 }
 
 /** El usuario del ERP tiene que seguir activo allá; una cuenta de Google depende solo del alta en el portal.
@@ -19,6 +20,9 @@ const HABILITADA = `CASE WHEN u.activo = 1
   AND (u.cuenta LIKE '%@%' OR EXISTS (SELECT 1 FROM dbo.UsuariosERP e WHERE e.cuenta = u.cuenta AND e.activo = 1))
   AND (u.id_trabajador IS NULL OR EXISTS (SELECT 1 FROM dbo.TrabajadoresERP t WHERE t.id_trabajador = u.id_trabajador AND t.vigente = 1))
   THEN 1 ELSE 0 END`;
+
+const EXCEPCIONES = `(SELECT p.permiso + CASE WHEN p.permitido = 1 THEN '+,' ELSE '-,' END FROM dbo.PermisosUsuario p
+  WHERE p.id_usuario = u.id_usuario AND p.permitido IS NOT NULL FOR XML PATH(''))`;
 
 @Injectable()
 export class SesionesSql extends SesionesRepositorio {
@@ -68,6 +72,7 @@ export class SesionesSql extends SesionesRepositorio {
   }
 
   async vigente(sesion: string, inactividadMin: number, usar: boolean): Promise<EstadoSesion> {
+    const excepciones = await this.excepciones();
     const { recordset: [fila] } = await (await this.peticion())
       .input('sesion', sql.UniqueIdentifier, sesion).input('inactividad', sql.Int, inactividadMin).input('usar', sql.Bit, usar)
       .query<FilaSesion>(`
@@ -78,7 +83,7 @@ export class SesionesSql extends SesionesRepositorio {
           AND ultima_actividad_utc > DATEADD(minute, -@inactividad, sysutcdatetime());
         SELECT u.id_usuario AS id, u.cuenta, u.nombre, u.rol, s.cerrada_utc AS cerrada, s.motivo_cierre AS motivo,
           CASE WHEN s.ultima_actividad_utc <= DATEADD(minute, -@inactividad, sysutcdatetime()) THEN 1 ELSE 0 END AS vencida,
-          ${HABILITADA} AS habilitada,
+          ${HABILITADA} AS habilitada, ${excepciones} AS excepciones,
           (SELECT MAX(a.inicio_utc) FROM dbo.Sesiones a WHERE a.id_usuario = u.id_usuario AND a.id_sesion <> s.id_sesion) AS ultimo
         FROM dbo.Sesiones s INNER JOIN dbo.Usuarios u ON u.id_usuario = s.id_usuario
         WHERE s.id_sesion = @sesion;`);
@@ -86,14 +91,15 @@ export class SesionesSql extends SesionesRepositorio {
     if (fila.cerrada) return { usuario: null, motivo: fila.motivo };
     if (!fila.habilitada) return { usuario: null, motivo: 'REVOCADA' };
     if (fila.vencida) return { usuario: null, motivo: 'VENCIDA' };
-    return { usuario: { id: fila.id, cuenta: fila.cuenta, nombre: fila.nombre, rol: fila.rol, sesion, ultimoIngreso: fila.ultimo } };
+    return { usuario: { id: fila.id, cuenta: fila.cuenta, nombre: fila.nombre, rol: fila.rol, permisos: permisosDe(fila.rol, leerExcepciones(fila.excepciones)), sesion, ultimoIngreso: fila.ultimo } };
   }
 
-  async abiertas(inactividadMin: number): Promise<Map<string, Date>> {
-    const { recordset } = await (await this.peticion()).input('inactividad', sql.Int, inactividadMin).query<{ sesion: string; inicio: Date }>(`
-      SELECT s.id_sesion AS sesion, s.inicio_utc AS inicio FROM dbo.Sesiones s INNER JOIN dbo.Usuarios u ON u.id_usuario = s.id_usuario
+  async abiertas(inactividadMin: number): Promise<Map<string, SesionAbierta>> {
+    const excepciones = await this.excepciones();
+    const { recordset } = await (await this.peticion()).input('inactividad', sql.Int, inactividadMin).query<{ sesion: string; inicio: Date; rol: Rol; excepciones: string | null }>(`
+      SELECT s.id_sesion AS sesion, s.inicio_utc AS inicio, u.rol, ${excepciones} AS excepciones FROM dbo.Sesiones s INNER JOIN dbo.Usuarios u ON u.id_usuario = s.id_usuario
       WHERE s.cerrada_utc IS NULL AND s.ultima_actividad_utc > DATEADD(minute, -@inactividad, sysutcdatetime()) AND ${HABILITADA} = 1;`);
-    return new Map(recordset.map(({ sesion, inicio }) => [sesion.toLowerCase(), inicio]));
+    return new Map(recordset.map(({ sesion, inicio, rol, excepciones: suyas }) => [sesion.toLowerCase(), { inicio, rol, permisos: permisosDe(rol, leerExcepciones(suyas)) }]));
   }
 
   async vencer(inactividadMin: number, duracionS: number): Promise<void> {
@@ -121,11 +127,27 @@ export class SesionesSql extends SesionesRepositorio {
         COMMIT;`);
   }
 
+  async solicitar(cuenta: string, nombre: string, origen: OrigenPeticion, equipo: PuntoEquipo): Promise<EstadoSolicitud> {
+    const { recordset } = await this.conLugar(this.conOrigen(await this.peticion(), origen), equipo).input('cuenta', sql.VarChar(150), cuenta).input('nombre', sql.NVarChar(300), nombre)
+      .query<{ estado: EstadoSolicitud }>(`
+        SET NOCOUNT ON;
+        DECLARE @ultima varchar(20) = (SELECT TOP (1) accion FROM dbo.Auditoria
+          WHERE cuenta = @cuenta AND accion IN ('ACCESO_SOLICITADO', 'ACCESO_NEGADO') ORDER BY id_auditoria DESC);
+        IF @ultima IS NULL
+          INSERT INTO dbo.Auditoria (accion, cuenta, detalle, ip, navegador, latitud, longitud, precision_m)
+          VALUES ('ACCESO_SOLICITADO', @cuenta, @nombre, @ip, @navegador, @lat, @lon, @precision);
+        SELECT CASE WHEN @ultima IS NULL THEN 'ENVIADA' WHEN @ultima = 'ACCESO_NEGADO' THEN 'NEGADA' ELSE 'EN_ESPERA' END AS estado;`);
+    return recordset[0]!.estado;
+  }
+
   async anotarRechazo(cuenta: string, detalle: string, origen: OrigenPeticion, equipo: PuntoEquipo): Promise<void> {
     await this.conLugar(this.conOrigen(await this.peticion(), origen), equipo).input('cuenta', sql.VarChar(150), cuenta).input('detalle', sql.NVarChar(300), detalle)
       .query(`INSERT INTO dbo.Auditoria (accion, cuenta, id_usuario, detalle, ip, navegador, latitud, longitud, precision_m)
         SELECT 'INGRESO_RECHAZADO', @cuenta, (SELECT id_usuario FROM dbo.Usuarios WHERE cuenta = @cuenta), @detalle, @ip, @navegador, @lat, @lon, @precision;`);
   }
+
+  /** Hasta que se ejecute el script 015, cada persona tiene lo de su rol. */
+  private async excepciones(): Promise<string> { return await this.database.tieneColumna('dbo.PermisosUsuario', 'permitido') ? EXCEPCIONES : 'CAST(NULL AS nvarchar(200))'; }
 
   private async peticion(): Promise<sql.Request> { return (await this.database.pool).request(); }
 

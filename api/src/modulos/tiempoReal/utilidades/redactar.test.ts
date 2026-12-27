@@ -16,6 +16,11 @@ test('redacta el aviso y reconoce lo propio', () => {
   assert.equal(redactar(fila({ origen: 'ACCESO', accion: 'SALIDA' }), 2).alerta, false);
 });
 
+test('una solicitud de acceso dice quién es y avisa', () => {
+  const aviso = redactar(fila({ origen: 'ACCESO', accion: 'ACCESO_SOLICITADO', persona: 'aruiz', autorId: null, detalle: 'Ana', clienteId: null }), 1);
+  assert.deepEqual([aviso.texto, aviso.persona, aviso.alerta, aviso.propia], ['Ana · aruiz', 'aruiz', true, false]);
+});
+
 test('los clientes que llegan del ERP van en un solo aviso, para su cartera', () => {
   const varios = fila({ origen: 'ERP', id: '40', clienteId: null, cliente: null, detalle: '3|MINO CHOSICA' });
   assert.deepEqual([redactar(varios, 1).id, redactar(varios, 1).titulo, redactar(varios, 1).texto], ['E40', '3 clientes nuevos asignados', 'MINO CHOSICA']);

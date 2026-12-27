@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 
-import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
+import type { OrigenPeticion, Permiso, Persona } from '../../../comun/tipos/persona';
 import { type Acotado, CarteraRepositorio, type ConsultaCartera } from '../tipos/cartera';
-import { puedeEditar } from '../utilidades/alcance';
+import { puede, sinPermiso } from '../../acceso/utilidades/permisos';
 import { excelDeClientes } from '../utilidades/excel';
 
 /** Consultas de la cartera. Los demás módulos comprueban aquí si la persona llega a un cliente. */
@@ -25,9 +25,9 @@ export class CarteraService {
     return cliente;
   }
 
-  /** Además de verlo, su rol tiene que permitir registrar datos. */
-  async exigirEdicion(yo: Persona, clienteId: number): Promise<void> {
-    if (!puedeEditar(yo.rol)) throw new ForbiddenException('Tu rol no permite registrar datos del cliente.');
+  /** Además de verlo, tiene que tener alguno de estos permisos. */
+  async exigirEdicion(yo: Persona, clienteId: number, ...permisos: [Permiso, ...Permiso[]]): Promise<void> {
+    if (!permisos.some((uno) => puede(yo, uno))) throw new ForbiddenException(sinPermiso(permisos[0]));
     await this.exigir(yo, clienteId);
   }
 }

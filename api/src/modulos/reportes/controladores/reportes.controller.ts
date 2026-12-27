@@ -5,7 +5,7 @@ import { Throttle } from '@nestjs/throttler';
 import { type Columna, libroExcel, TIPO_XLSX } from '../../../comun/excel/libro';
 import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
 import type { Crudo } from '../../../comun/validaciones/campos';
-import { Origen, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
+import { Origen, Requiere, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
 import { EquipoSql } from '../repositorios/equipo.sql';
 import { type FilaReporte, ReportesSql } from '../repositorios/reportes.sql';
 import { mejores } from '../utilidades/mejores';
@@ -20,12 +20,12 @@ const COLUMNAS: Columna<FilaReporte>[] = [
 ];
 
 @ApiTags('reportes')
-@SoloRoles('SUPERVISOR', 'ADMIN')
 @Controller('reportes')
 export class ReportesController {
   constructor(private readonly reportes: ReportesSql, private readonly equipo: EquipoSql) {}
 
   @Get('equipo')
+  @SoloRoles('SUPERVISOR', 'ADMIN')
   @ApiOperation({ summary: 'Los cinco vendedores con más cartera completada entre dos fechas, y el avance de todo el equipo' })
   async avanceEquipo(@Yo() yo: Persona, @Query() query: Crudo) {
     const { desde, hasta } = parseReporte(query);
@@ -34,11 +34,11 @@ export class ReportesController {
   }
 
   @Get('reciente')
-  @SoloRoles('VENDEDOR', 'DISTRIBUCION', 'SUPERVISOR', 'ADMIN')
   @ApiOperation({ summary: 'Los últimos cambios en los clientes que alcanza la persona; el vendedor y distribución, solo los propios' })
   async reciente(@Yo() yo: Persona) { return { movimientos: await this.equipo.reciente(yo, 100) }; }
 
   @Get('avance')
+  @Requiere('REPORTES')
   @ApiOperation({ summary: 'Avance por persona entre dos fechas, de un supervisor o una cartera si se indican' })
   async avance(@Yo() yo: Persona, @Query() query: Crudo) {
     const consulta = parseReporte(query);
@@ -46,6 +46,7 @@ export class ReportesController {
   }
 
   @Get('avance/excel')
+  @Requiere('REPORTES', 'XLS_REPORTES')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Header('Content-Disposition', 'attachment; filename="avance.xlsx"')
   @ApiOperation({ summary: 'El mismo reporte en Excel. Queda en la auditoría' })

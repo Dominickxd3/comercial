@@ -2,6 +2,9 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import sql, { ConnectionPool } from 'mssql/msnodesqlv8';
 
+/** Menos que los hilos de Node (comun/hilos.ts): así queda alguno para las fotos y los archivos. */
+const CONEXIONES = 24;
+
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
@@ -38,7 +41,7 @@ export class DatabaseService implements OnModuleDestroy {
       ].join(';');
 
       const pool = new sql.ConnectionPool(
-        { connectionString } as unknown as sql.config,
+        { connectionString, pool: { min: 2, max: CONEXIONES, idleTimeoutMillis: 60_000 } } as unknown as sql.config,
       );
 
       pool.on('error', (error) => {

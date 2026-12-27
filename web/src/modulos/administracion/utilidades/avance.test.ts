@@ -23,6 +23,6 @@ test('con una cartera compartida ambos cumplen, pero cada uno conserva lo que re
 });
 
 test('en el avance general una cartera compartida cuenta una vez', () => {
-  assert.equal(avanceGeneral([vendedor('a', ['A']), vendedor('b', ['A', 'B'])], carteras), 30);
-  assert.equal(avanceGeneral([], carteras), 0);
+  assert.deepEqual(avanceGeneral([vendedor('a', ['A']), vendedor('b', ['A', 'B'])], carteras), { clientes: 10, cumplen: 3 });
+  assert.deepEqual(avanceGeneral([], carteras), { clientes: 0, cumplen: 0 });
 });

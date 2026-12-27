@@ -8,11 +8,13 @@ export interface Aviso {
   /** Ícono propio (PrimeIcons) en lugar del que se dibuja solo. */
   icono?: string;
   accion?: { texto: string; alTocar: () => void };
+  /** Lo que se puede resolver desde el propio aviso; se queda hasta que se atienda o se cierre. */
+  decidir?: { texto: string; alTocar: () => void };
 }
 export interface AvisoVisible extends Aviso { id: number }
 
 function Fila({ aviso, quitar }: { aviso: AvisoVisible; quitar: (id: number) => void }) {
-  const { id, nivel, titulo, texto, icono, accion } = aviso;
+  const { id, nivel, titulo, texto, icono, accion, decidir } = aviso;
   const [sale, setSale] = useState(false);
   return (
     <div className={`aviso aviso--${nivel} ${sale ? 'aviso--sale' : ''}`} onAnimationEnd={({ animationName }) => {
@@ -24,9 +26,10 @@ function Fila({ aviso, quitar }: { aviso: AvisoVisible; quitar: (id: number) => 
       <div className="aviso__cuerpo">
         <strong>{titulo}</strong>
         {texto && <p>{texto}</p>}
+        {decidir && <button type="button" className="aviso__decidir" onClick={() => { decidir.alTocar(); setSale(true); }}><i className="pi pi-check" aria-hidden="true" /> {decidir.texto}</button>}
         {accion && <button type="button" className="aviso__accion" onClick={() => { accion.alTocar(); setSale(true); }}>{accion.texto} <i className="pi pi-arrow-right" aria-hidden="true" /></button>}
       </div>
-      <span className="aviso__tiempo" />
+      {!decidir && <span className="aviso__tiempo" />}
     </div>
   );
 }

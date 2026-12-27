@@ -25,6 +25,9 @@ const FILTRO: Record<Exclude<FiltroCartera, 'duplicados'>, string> = {
   completos: 'v.completo = 1',
 };
 
+const CONTADOS = ['pendientes', 'nuevos', 'sin_punto', 'sin_foto', 'sin_contacto', 'observados', 'sin_clasificar', 'sin_principal', 'por_validar',
+  'sin_actividad', 'incompletos', 'completos'] as const;
+
 /** Mismo documento que otro cliente que la persona también puede ver. Solo se señala: aquí no se fusiona nada. */
 const duplicado = (rol: Rol): string => `v.ruc LIKE '%[^0]%' AND LEN(v.ruc) >= 8 AND EXISTS (
   SELECT 1 FROM dbo.ClientesERP d WHERE d.ruc = v.ruc AND d.activo = 1 AND d.id_cliente <> v.id_cliente AND ${alcance(rol, 'd')})`;
@@ -61,22 +64,21 @@ export class CarteraSql extends CarteraRepositorio {
     return recordset;
   }
 
+  /** Una sola pasada por la cartera, agrupada por tipo; los totales se suman aquí. */
   async resumen(yo: Persona, acotado: Acotado): Promise<object> {
     const peticion = await this.peticion(yo);
-    const donde = this.donde(peticion, yo, acotado);
-    const cuenta = (filtro: keyof typeof FILTRO) => `ISNULL(SUM(CASE WHEN ${FILTRO[filtro]} THEN 1 ELSE 0 END), 0) AS ${filtro}`;
+    const filtros = CONTADOS.map((filtro) => `CASE WHEN ${FILTRO[filtro]} THEN 1 ELSE 0 END AS ${filtro}`).join(', ');
     const { recordsets } = await peticion.query(`
-      SELECT COUNT(*) AS todos, ${(['pendientes', 'nuevos', 'sin_punto', 'sin_foto', 'sin_contacto', 'observados', 'sin_clasificar', 'sin_principal',
-        'sin_actividad', 'incompletos', 'completos'] as const).map(cuenta).join(', ')}
-      FROM dbo.vw_ClientesCartera v WHERE ${donde};
-      SELECT COUNT(DISTINCT v.id_cliente) AS por_validar
-      FROM dbo.vw_ClientesCartera v INNER JOIN dbo.PuntosEntrega q ON q.id_cliente = v.id_cliente AND q.activo = 1 AND q.estado = 'CONFIRMADO'
-      WHERE ${donde};
-      SELECT COUNT(*) AS duplicados FROM dbo.vw_ClientesCartera v WHERE ${donde} AND ${duplicado(yo.rol)};
-      SELECT MAX(fin_utc) AS sincronizado FROM dbo.Sincronizaciones WHERE estado = 'CORRECTA';
-      SELECT v.tipo, COUNT(*) AS clientes FROM dbo.vw_ClientesCartera v WHERE ${donde} GROUP BY v.tipo;`) as unknown as { recordsets: object[][] };
-    const [[conteos], [validar], [repetidos], [copia], tipos] = recordsets;
-    return { conteos: { ...conteos, ...validar, ...repetidos }, ...copia, tipos };
+      SELECT t.tipo, COUNT(*) AS clientes, SUM(t.duplicados) AS duplicados, ${CONTADOS.map((filtro) => `SUM(t.${filtro}) AS ${filtro}`).join(', ')}
+      FROM (SELECT v.tipo, ${filtros}, CASE WHEN ${duplicado(yo.rol)} THEN 1 ELSE 0 END AS duplicados
+        FROM dbo.vw_ClientesCartera v WHERE ${this.donde(peticion, yo, acotado)}) t
+      GROUP BY t.tipo;
+      SELECT MAX(fin_utc) AS sincronizado FROM dbo.Sincronizaciones WHERE estado = 'CORRECTA';`) as unknown as
+      { recordsets: [(Record<string, number> & { tipo: string; clientes: number })[], object[]] };
+    const [grupos, [copia]] = recordsets;
+    const sumar = (campo: string): number => grupos.reduce((suma, grupo) => suma + (grupo[campo] ?? 0), 0);
+    const conteos = Object.fromEntries([['todos', sumar('clientes')], ...[...CONTADOS, 'duplicados'].map((filtro) => [filtro, sumar(filtro)])]);
+    return { conteos, ...copia, tipos: grupos.map(({ tipo, clientes }) => ({ tipo, clientes })) };
   }
 
   async supervisores(yo: Persona): Promise<{ codigo: string; nombre: string }[]> {

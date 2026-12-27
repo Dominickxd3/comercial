@@ -6,12 +6,12 @@ import { fechaHora } from '../../../compartido/formato/fechas';
 import { AbrirEnMaps } from '../../../compartido/mapas/AbrirEnMaps';
 import { MapaPunto } from '../../puntosEntrega/componentes/MapaPunto';
 import { SIN_DIRECCION } from '../../puntosEntrega/servicios/puntos.service';
-import type { Punto } from '../tipos/cliente';
+import type { Cliente, Punto } from '../tipos/cliente';
 import { nombresDe, pedidosDe } from '../utilidades/correccion';
 import { ESTADO } from '../utilidades/pendientes';
 
 interface Props {
-  punto: Punto; varios: boolean; conFotos: boolean;
+  cliente: Cliente; punto: Punto; varios: boolean; conFotos: boolean;
   /** Mapa editable; null = solo se mira. */
   mapa: ReactNode;
   /** Con varios puntos, cada uno se mueve en su propia pestaña. */
@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** El lugar de un punto de entrega: dirección, mapa y cómo recibe. */
-export function RevisionPunto({ punto, varios, conFotos, mapa, mover }: Props) {
+export function RevisionPunto({ cliente, punto, varios, conFotos, mapa, mover }: Props) {
   const { latitude, longitude } = punto;
   const diferencia = punto.evaluacion?.estado === 'REVISAR' ? punto.evaluacion.motivos : [];
   const falta = [latitude === null && 'la ubicación', !conFotos && 'una fotografía'].filter(Boolean).join(' y ');
@@ -39,7 +39,7 @@ export function RevisionPunto({ punto, varios, conFotos, mapa, mover }: Props) {
       )}
       {punto.estado === 'OBSERVADO' && punto.observacion && <p className="revision__observacion"><strong>Corrección solicitada en {nombresDe(pedidosDe(punto))}:</strong> {punto.observacion}</p>}
       {mapa ?? (latitude !== null && longitude !== null ? (
-        <MapaPunto punto={{ latitude, longitude }} centro={null} etiqueta={punto.nombre === 'Local' ? undefined : punto.nombre} />
+        <MapaPunto cliente={cliente} punto={{ latitude, longitude }} centro={null} />
       ) : <p className="revision__vacio"><i className="pi pi-map-marker" aria-hidden="true" /> El vendedor todavía no marcó la ubicación</p>)}
       {datos.length > 0 && <dl className="revision__datos">{datos.map(([nombre, valor]) => <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>)}</dl>}
       <p className="revision__enlaces">

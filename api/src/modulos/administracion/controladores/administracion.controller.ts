@@ -5,13 +5,14 @@ import type { Persona } from '../../../comun/tipos/persona';
 import { parseId } from '../../../comun/validaciones/campos';
 import { SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
 import { AdministracionService } from '../servicios/administracion.service';
-import { parseEstado, parseUsuarioCambio, parseUsuarioNuevo } from '../validaciones/usuario.validacion';
+import { SolicitudesService } from '../servicios/solicitudes.service';
+import { parseCuenta, parseEstado, parseUsuarioCambio, parseUsuarioNuevo } from '../validaciones/usuario.validacion';
 
 @ApiTags('administracion')
 @SoloRoles('ADMIN')
 @Controller('administracion')
 export class AdministracionController {
-  constructor(private readonly administracion: AdministracionService) {}
+  constructor(private readonly administracion: AdministracionService, private readonly solicitudes: SolicitudesService) {}
 
   @Get('usuarios')
   @ApiOperation({ summary: 'Personas con acceso al portal y sus carteras' })
@@ -41,6 +42,18 @@ export class AdministracionController {
   @ApiOperation({ summary: 'Cerrar la sesión abierta de otra persona' })
   async cerrarSesion(@Yo() yo: Persona, @Param('id') id: string) {
     await this.administracion.cerrarSesion(yo, parseId(id, 'La persona'));
+    return { success: true };
+  }
+
+  @Get('solicitudes')
+  @ApiOperation({ summary: 'Quiénes quisieron ingresar y todavía no tienen acceso' })
+  async pendientes() { return { solicitudes: await this.solicitudes.pendientes() }; }
+
+  @Post('solicitudes/rechazar')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Rechazar una solicitud de acceso. Para aceptarla se da acceso con POST usuarios' })
+  async rechazar(@Yo() yo: Persona, @Body() body: unknown) {
+    await this.solicitudes.negar(yo, parseCuenta(body));
     return { success: true };
   }
 

@@ -26,3 +26,5 @@
 .fila-reciente > td, .fila-reciente { animation: reciente 1.6s ease; }
 @keyframes reciente { from { background: $soft; } }
 .novedades__incompletos { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: $soft; color: $pendiente; font-size: 0.875rem; font-weight: 600; text-decoration: none; i:last-child { margin-left: auto; font-size: 0.75rem; } }
+.novedades__incompletos small { display: block; color: $muted; font-size: 0.8125rem; font-weight: 400; }
+.novedades__incompletos--tarde { color: $error; }

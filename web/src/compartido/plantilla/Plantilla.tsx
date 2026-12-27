@@ -14,7 +14,7 @@ import { useAvisos } from '../avisos/AvisosContext';
 import { fechaHora } from '../formato/fechas';
 import { BarraLateral } from './BarraLateral';
 import { Cargando } from './Estados';
-import { estaEn, iniciales, type Seccion } from './menu';
+import { aplanar, estaEn, iniciales, type Seccion } from './menu';
 import './plantilla.scss';
 
 const ROL = { VENDEDOR: 'Vendedor', SUPERVISOR: 'Supervisor', DISTRIBUCION: 'Distribución', ADMIN: 'Administrador' };
@@ -39,7 +39,7 @@ export function Plantilla({ secciones }: { secciones: Seccion[] }) {
   const [contraida, setContraida] = useState(contraidaAlInicio);
   const [perfil, setPerfil] = useState(false);
   const [mas, setMas] = useState(false);
-  const opciones = secciones.flatMap((seccion) => seccion.opciones);
+  const opciones = aplanar(secciones);
   // Más de cuatro no entran al alcance del pulgar: el resto va en «Más»
   const abajo = opciones.length > EN_CELULAR ? opciones.slice(0, EN_CELULAR - 1) : opciones;
   const resto = opciones.slice(abajo.length);
@@ -49,8 +49,10 @@ export function Plantilla({ secciones }: { secciones: Seccion[] }) {
 
   const cerrar = async () => {
     const porSubir = pendientes.length;
-    if (porSubir > 0 && !await preguntar({ titulo: 'Hay registros sin subir', texto: `Quedan ${porSubir} en este equipo. No se pierden, pero se subirán recién cuando vuelvas a ingresar aquí con tu cuenta.`, accion: 'Cerrar sesión' })) return;
-    await salir();
+    const acepta = await preguntar(porSubir > 0
+      ? { titulo: 'Hay registros sin subir', texto: `Quedan ${porSubir} en este equipo. No se pierden, pero se subirán recién cuando vuelvas a ingresar aquí con tu cuenta.`, accion: 'Cerrar sesión', peligro: true }
+      : { titulo: '¿Cerrar sesión?', texto: 'Para volver a entrar tendrás que ingresar con tu cuenta.', accion: 'Cerrar sesión', peligro: true });
+    if (acepta) await salir();
   };
   const alternar = () => {
     setContraida(!contraida);
@@ -82,7 +84,7 @@ export function Plantilla({ secciones }: { secciones: Seccion[] }) {
       <Sidebar visible={mas} position="bottom" onHide={() => setMas(false)} header={<strong>Más opciones</strong>} className="portal__mas">
         {resto.map(({ a, icono, texto }) => <Link key={a} to={a} className={estaEn(pathname, a) ? 'active' : undefined} onClick={() => setMas(false)}><i className={`pi ${icono}`} aria-hidden="true" /> {texto}</Link>)}
       </Sidebar>
-      <Menu ref={menu} popup className="menu-cuenta" model={[
+      <Menu ref={menu} popup className={`menu-cuenta ${contraida ? 'menu-cuenta--contraida' : ''}`} model={[
         { label: 'Mi perfil', icon: 'pi pi-user', command: () => setPerfil(true) },
         { separator: true },
         { label: 'Cerrar sesión', icon: 'pi pi-sign-out', className: 'menu-cuenta__salir', command: () => void cerrar() },

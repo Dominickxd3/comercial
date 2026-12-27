@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Image } from 'primereact/image';
 
+import { FotoGuardada } from '../../../compartido/plantilla/FotoGuardada';
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { TarjetaContacto } from '../../contactos/componentes/TarjetaContacto';
@@ -31,7 +31,7 @@ function Fotos({ titulo, fotos }: { titulo: string; fotos: Foto[] }) {
       {fotos.length === 0 ? <p className="revision__vacio"><i className="pi pi-image" aria-hidden="true" /> Sin fotografías</p> : (
         <ul className="revision__fotos">
           {fotos.map((foto) => (
-            <li key={foto.id}><Image src={foto.url ?? `/api/fotos/${foto.id}`} alt={nombreFoto(foto.tipo)} preview loading="lazy" /><strong>{nombreFoto(foto.tipo)}</strong><small>{!autor && `${nombreCorto(foto.subidaPor)}, `}{fechaHora(foto.subida)}</small></li>
+            <li key={foto.id}><FotoGuardada src={foto.url ?? `/api/fotos/${foto.id}`} alt={nombreFoto(foto.tipo)} /><strong>{nombreFoto(foto.tipo)}</strong><small>{!autor && `${nombreCorto(foto.subidaPor)}, `}{fechaHora(foto.subida)}</small></li>
           ))}
         </ul>
       )}
@@ -47,10 +47,10 @@ export function FichaRevision({ ruta, version, cliente, puntos, fotos, contactos
   const [pestana, setPestana] = useState<typeof PESTANAS[number][0]>('datos');
   const varios = puntos.length > 1;
   const fotosDe = (punto: Punto) => fotos.filter(({ puntoId }) => puntoId === punto.id);
-  // Distribución revisa, pero no ve quién cambió qué
-  const rol = useSesion().usuario?.rol;
-  const veHistorial = rol === 'SUPERVISOR' || rol === 'ADMIN';
-  const porRevisar = revisor ? puntos.filter(seRevisa) : [];
+  const { puede } = useSesion();
+  const veHistorial = puede('HISTORIAL');
+  const porRevisar = puntos.filter((punto) => seRevisa(punto) && (puede('CORREGIR') || (puede('APROBAR') && punto.estado === 'CONFIRMADO')));
+  const mueve = ({ latitude }: Punto) => editar && puede(latitude === null ? 'UBI_CREAR' : 'UBI_CAMBIAR');
   const reiniciar = () => setVuelta((antes) => antes + 1);
   const panel = (punto: Punto) => (
     <PanelUbicacion key={vuelta} compacto ruta={ruta} cliente={cliente} punto={punto} varios={false} alGuardar={() => { reiniciar(); alCambiar(); }} alDescartar={reiniciar} />
@@ -64,7 +64,7 @@ export function FichaRevision({ ruta, version, cliente, puntos, fotos, contactos
             <p className="revision__vacio"><i className="pi pi-map-marker" aria-hidden="true" /> Todavía no hay ubicación ni fotos.{editar && ' Para registrarlas usa «Editar datos».'}</p>
           </section>
         )}
-        {puntos.map((punto) => <RevisionPunto key={punto.id} punto={punto} varios={varios} conFotos={fotosDe(punto).length > 0} mapa={editar && !varios ? panel(punto) : null} mover={editar && varios} />)}
+        {puntos.map((punto) => <RevisionPunto key={punto.id} cliente={cliente} punto={punto} varios={varios} conFotos={fotosDe(punto).length > 0} mapa={mueve(punto) && !varios ? panel(punto) : null} mover={mueve(punto) && varios} />)}
       </div>
       <div className="revision__lado">
         <div className="revision__pestanas" role="tablist" aria-label="Información del cliente">

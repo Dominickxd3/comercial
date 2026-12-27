@@ -18,12 +18,14 @@ export function ActividadReciente({ historial }: { historial?: { a: string; text
         {historial && <Link to={historial.a}>{historial.texto}</Link>}</div>
       {!datos ? <p className="modulo__nota">{error ?? 'Cargando…'}</p> : visitas.length === 0 ? <p className="modulo__nota">Todavía nadie registró datos.</p> : (
         <ul className="reciente">
-          {visitas.map(({ id, fecha, persona, clienteId, cliente, hechos }) => (
+          {visitas.map(({ id, fecha, persona, clienteId, cliente, hechos, casillas }) => (
             <li key={id}>
-              <Link to={`/clientes/${clienteId}`}>
+              <Link to={`/clientes/${clienteId}`} title={hechos.map(({ texto }) => texto).join(' · ')}>
                 <span className="reciente__siglas" aria-hidden="true">{iniciales(persona)}</span>
                 <span className="reciente__quien"><strong>{cliente}</strong><small title={persona}>{nombreCorto(persona)}</small></span>
-                <span className="reciente__hechos">{hechos.map(({ texto, icono, tono }) => <span key={texto} className={tono && `reciente--${tono}`}><i className={`pi ${icono}`} aria-hidden="true" />{texto}</span>)}</span>
+                {casillas.map((casilla, i) => (casilla
+                  ? <span key={i} className={`reciente__casilla ${casilla.tono ? `reciente--${casilla.tono}` : ''}`}><i className={`pi ${casilla.icono}`} aria-hidden="true" />{casilla.texto}</span>
+                  : <span key={i} className="reciente__casilla reciente__casilla--nada" aria-hidden="true" />))}
                 <time dateTime={fecha}>{fechaHora(fecha)}</time>
                 <i className="pi pi-chevron-right" aria-hidden="true" />
               </Link>

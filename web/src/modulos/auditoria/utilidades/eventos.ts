@@ -10,7 +10,7 @@ const LEJOS_M = 300;
 const ACCESO: Record<string, [string, Tono]> = {
   INGRESO: ['Inició sesión', 'listo'], SALIDA: ['Cerró sesión', ''], SESION_VENCIDA: ['Sesión expirada', ''], SESION_REEMPLAZADA: ['Sesión abierta en otro equipo', 'pendiente'],
   INGRESO_RECHAZADO: ['Ingreso fallido', 'error'], FOTO_RECHAZADA: ['Fotografía bloqueada', 'error'], USUARIO_CREADO: ['Acceso creado', 'revision'], USUARIO_MODIFICADO: ['Acceso modificado', 'revision'],
-  CARTERA_ASIGNADA: ['Cartera asignada', 'revision'], CARTERA_RETIRADA: ['Cartera retirada', 'pendiente'], EXPORTACION: ['Exportó a Excel', ''],
+  CARTERA_ASIGNADA: ['Cartera asignada', 'revision'], CARTERA_RETIRADA: ['Cartera retirada', 'pendiente'], ACCESO_SOLICITADO: ['Pidió acceso', 'pendiente'], ACCESO_NEGADO: ['Solicitud rechazada', 'error'], EXPORTACION: ['Exportó a Excel', ''], CLAVE_MAPA: ['Cambió la clave del mapa', 'pendiente'], PERMISOS_CAMBIADOS: ['Permisos cambiados', 'revision'],
 };
 const SOBRE = { PUNTO: 'dirección', FOTO: 'fotografía', CONTACTO: 'contacto', CLASIFICACION: 'clasificación' };
 const CAMBIO: Record<string, [string, Tono]> = { CREAR: ['Registró', 'listo'], MODIFICAR: ['Actualizó', 'revision'], CONFIRMAR: ['Confirmó', 'listo'], RETIRAR: ['Retiró', 'pendiente'], RESTAURAR: ['Restauró', 'revision'] };
@@ -28,7 +28,7 @@ export function sinUbicacion({ latitude, gps, evento, sobre }: Pick<Actividad, '
   if (latitude !== null) return null;
   if (gps === 'DENEGADA') return 'La persona no permitió la ubicación.';
   if (gps === 'NO_DISPONIBLE') return 'El equipo no pudo dar la ubicación.';
-  if (evento === 'INGRESO' || evento === 'INGRESO_RECHAZADO') return 'El equipo no envió su ubicación.';
+  if (evento === 'INGRESO' || evento === 'ACCESO_SOLICITADO' || evento === 'INGRESO_RECHAZADO') return 'El equipo no envió su ubicación.';
   return sobre ? 'No se registró la ubicación.' : 'Este evento no registra ubicación.';
 }
 /** Lejos del punto de entrega aun descontando el margen del GPS. */

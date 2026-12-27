@@ -9,17 +9,37 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((nombres) => Promise.all(nombres.filter((nombre) => nombre.startsWith('gp-comercial-') && nombre !== GUARDADO).map((nombre) => caches.delete(nombre))))
+    .then((nombres) => Promise.all(nombres.filter((nombre) => nombre.startsWith('gp-comercial-') && nombre !== GUARDADO && nombre !== MAPA).map((nombre) => caches.delete(nombre))))
     .then(() => self.clients.claim()));
 });
 
 // Sin mirar «Vary»: el mismo archivo se pide con y sin encabezado Origin, y sin internet no se reconocería
+const MAPA = 'gp-comercial-mapa-v1';
+const MAPA_ORIGEN = 'https://tiles.openfreemap.org';
+const MAPA_MAXIMO = 1500;
+/** Las zonas del mapa ya vistas quedan en el equipo: volver a abrirlas no usa internet. Al llenarse se van las más antiguas. */
+async function zonaDelMapa(request) {
+  const cache = await caches.open(MAPA);
+  const guardada = await cache.match(request.url);
+  if (guardada) return guardada;
+  const respuesta = await fetch(request);
+  if (respuesta.ok) {
+    await cache.put(request.url, respuesta.clone()).catch(() => undefined);
+    if (Math.random() < 0.02) {
+      const claves = await cache.keys();
+      await Promise.all(claves.slice(0, Math.max(0, claves.length - MAPA_MAXIMO)).map((clave) => cache.delete(clave)));
+    }
+  }
+  return respuesta;
+}
 const buscar = (clave) => caches.match(clave, { ignoreVary: true });
 const guardar = (clave, respuesta) => caches.open(GUARDADO).then((cache) => cache.put(clave, respuesta));
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  // La lista del mapa (/planet) dice qué versión toca: esa siempre se pregunta
+  if (request.method === 'GET' && url.origin === MAPA_ORIGEN && /\.(pbf|png|json)$/.test(url.pathname)) { event.respondWith(zonaDelMapa(request)); return; }
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api')) return;
 
   if (request.mode === 'navigate') {

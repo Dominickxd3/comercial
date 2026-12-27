@@ -17,7 +17,7 @@ const GRUPO: Record<FiltroActividad['grupo'], { accesos: string | null; cambios:
   CONTACTOS: { accesos: null, cambios: 'h.id_contacto IS NOT NULL' },
   CLASIFICACION: { accesos: null, cambios: 'h.id_punto IS NULL AND h.id_foto IS NULL AND h.id_contacto IS NULL' },
   REVISIONES: { accesos: null, cambios: "h.operacion IN ('OBSERVAR', 'VALIDAR')" },
-  PERMISOS: { accesos: de('USUARIO_CREADO', 'USUARIO_MODIFICADO', 'CARTERA_ASIGNADA', 'CARTERA_RETIRADA', 'EXPORTACION'), cambios: null },
+  PERMISOS: { accesos: de('USUARIO_CREADO', 'USUARIO_MODIFICADO', 'CARTERA_ASIGNADA', 'CARTERA_RETIRADA', 'ACCESO_SOLICITADO', 'ACCESO_NEGADO', 'EXPORTACION', 'CLAVE_MAPA', 'PERMISOS_CAMBIADOS'), cambios: null },
   RECHAZOS: { accesos: de('INGRESO_RECHAZADO', 'FOTO_RECHAZADA'), cambios: null },
 };
 /** Ingresos y accesos, con las mismas columnas que los cambios de clientes. `cliente` lleva tipo porque se busca en ella aun sin la otra mitad. */
@@ -53,12 +53,20 @@ export class AuditoriaSql extends AuditoriaRepositorio {
       WHERE h.id_cliente = @cliente ORDER BY h.id_historial DESC;`)).recordset;
   }
 
+  /** Primero se elige qué filas van en la página, sin leer sus textos largos; después se traen completas solo esas. */
   async actividad(filtro: FiltroActividad): Promise<{ total: number; filas: FilaActividad[] }> {
-    const { recordset } = await this.conFiltro(await this.peticion(), filtro).input('salto', sql.Int, (filtro.pagina - 1) * POR_PAGINA)
-      .input('cuantas', sql.Int, POR_PAGINA).query<FilaActividad & { total: number; usuarioId: number }>(`
-        SELECT t.*, COUNT(*) OVER () AS total FROM (${this.partes(filtro)}) t ${this.donde(filtro)}
-        ORDER BY t.fecha DESC, t.id DESC OFFSET @salto ROWS FETCH NEXT @cuantas ROWS ONLY;`);
-    return { total: recordset[0]?.total ?? 0, filas: recordset.map(({ total: _total, usuarioId: _usuario, ...fila }) => fila) };
+    const { recordsets: [[cuantas], pagina] } = await this.conFiltro(await this.peticion(), filtro).input('salto', sql.Int, (filtro.pagina - 1) * POR_PAGINA)
+      .input('cuantas', sql.Int, POR_PAGINA).query(`
+        SELECT COUNT(*) AS total FROM (${this.partes(filtro)}) t ${this.donde(filtro)};
+        SELECT t.id FROM (${this.partes(filtro)}) t ${this.donde(filtro)} ORDER BY t.fecha DESC, t.id DESC OFFSET @salto ROWS FETCH NEXT @cuantas ROWS ONLY;`) as unknown as
+      { recordsets: [{ total: number }[], { id: string }[]] };
+    const total = cuantas?.total ?? 0;
+    if (pagina.length === 0) return { total, filas: [] };
+    const de = (letra: string): string => pagina.filter(({ id }) => id.startsWith(letra)).map(({ id }) => Number(id.slice(1))).join(', ') || '0';
+    const { recordset } = await (await this.peticion()).query<FilaActividad & { usuarioId: number }>(`
+      ${ACCESOS} WHERE a.id_auditoria IN (${de('A')}) UNION ALL ${CAMBIOS} WHERE h.id_historial IN (${de('H')});`);
+    const completas = new Map(recordset.map(({ usuarioId: _usuario, ...fila }) => [fila.id, fila as FilaActividad]));
+    return { total, filas: pagina.flatMap(({ id }) => completas.get(id) ?? []) };
   }
 
   async cambio(id: number): Promise<FilaActividad | null> {

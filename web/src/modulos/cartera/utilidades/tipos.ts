@@ -9,3 +9,7 @@ export const CLASES: { tipo: Tipo; texto: string; varios: string; color: string 
   { tipo: 'SIN_CLASIFICAR', texto: 'Sin clasificar', varios: 'Sin clasificar', color: '#64748b' },
 ];
 export const COLOR = Object.fromEntries(CLASES.map(({ tipo, color }) => [tipo, color])) as Record<Tipo, string>;
+
+export const NOMBRE_TIPO: Record<Tipo, string> = { PRINCIPAL: 'Cliente principal', DIRECTO: 'Cliente directo', TERCERO: 'Cliente tercero', OTRO: 'Otro tipo de cliente', SIN_CLASIFICAR: 'Cliente sin clasificar' };
+/** El nombre del cliente en el mapa, con el color y el texto de su tipo. */
+export const letreroDe = ({ nombre, tipo }: { nombre: string; tipo: Tipo }) => ({ titulo: nombre, detalle: `Ubicación de ${NOMBRE_TIPO[tipo].toLowerCase()}`, color: COLOR[tipo] });

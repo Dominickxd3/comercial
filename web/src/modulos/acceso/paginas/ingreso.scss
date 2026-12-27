@@ -71,3 +71,5 @@
   display: grid; gap: 6px; margin-top: 20px; padding: 14px 16px; border-radius: $radius; background: $soft; color: $pendiente; font-size: 0.875rem;
   p, ol { margin: 0; } ol { padding-left: 20px; }
 }
+
+.ingreso__panel .ingreso__espera { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0; padding: 14px 16px; border: 1px solid $line; border-radius: 4px; background: $soft; font-size: 0.9375rem; line-height: 1.45; i { margin-top: 3px; } }

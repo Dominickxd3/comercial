@@ -22,7 +22,5 @@ export const deVendedor = (alias: string): string => `(EXISTS (SELECT 1 FROM dbo
   OR EXISTS (SELECT 1 FROM dbo.UsuarioCarteras w INNER JOIN dbo.Usuarios u ON u.id_usuario = w.id_usuario
     WHERE u.cuenta = @vendedor AND w.hasta_utc IS NULL AND w.cod_cartera = ${alias}.cod_vendedor))`;
 
-/** Quién registra puntos, fotos y contactos. Distribución solo revisa. */
-export const puedeEditar = (rol: Rol): boolean => rol !== 'DISTRIBUCION';
-/** Quién revisa un punto confirmado. El vendedor no aprueba lo suyo. */
-export const puedeRevisar = (rol: Rol): boolean => rol !== 'VENDEDOR';
+/** Quién ve también las fotos reemplazadas. */
+export const veVersiones = (rol: Rol): boolean => rol !== 'VENDEDOR';

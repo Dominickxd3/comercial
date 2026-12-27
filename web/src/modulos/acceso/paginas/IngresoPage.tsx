@@ -24,12 +24,15 @@ export function IngresoPage() {
   const [error, setError] = useState<string | null>(null);
   const [sinLugar, setSinLugar] = useState<SinPunto['motivo'] | null>(null);
 
+  const [espera, setEspera] = useState<string | null>(null);
+
   useEffect(() => { void prepararPunto(); }, []);
 
   const ingresar = useCallback(async (credencial: Credencial) => {
     setEnviando(true);
     setError(null);
     setSinLugar(null);
+    setEspera(null);
     const equipo = await obtenerPunto({ preguntar: true, esperaMs: 10_000, pronto: true });
     if ('motivo' in equipo) { setSinLugar(equipo.motivo); setEnviando(false); return; }
     try {
@@ -46,6 +49,7 @@ export function IngresoPage() {
         if (seguir) await entrar(credencial, equipo, true);
       }
     } catch (reason) {
+      if (reason instanceof ErrorApi && reason.datos.solicitud) { setEspera(mensajeDe(reason)); setEnviando(false); return; }
       setError(mensajeDe(reason));
       mostrarError(new Error(mensajeDe(reason)));
     }
@@ -65,7 +69,8 @@ export function IngresoPage() {
         <div className="ingreso__marca"><img src="/logo_gp_240.png" alt="" width={44} height={44} /><span>GP <strong>Comercial</strong></span></div>
         <h1>Te damos la bienvenida</h1>
         {sinLugar && <AyudaUbicacion motivo={sinLugar} />}
-        {!sinLugar && (error ?? aviso) && <Message severity={error ? 'error' : 'warn'} text={error ?? aviso} />}
+        {espera && <p className="ingreso__espera" role="status"><i className="pi pi-clock" aria-hidden="true" /> {espera}</p>}
+        {!sinLugar && !espera && (error ?? aviso) && <Message severity={error ? 'error' : 'warn'} text={error ?? aviso} />}
         <form onSubmit={enviar}>
           <label htmlFor="usuario">Usuario</label>
           <InputText id="usuario" name="username" placeholder="Escribe tu correo" value={usuario} {...escribir('usuario', setUsuario)} autoComplete="username"

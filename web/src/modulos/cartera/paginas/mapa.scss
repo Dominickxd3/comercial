@@ -1,39 +1,49 @@
 @use '../../../estilos/tokens' as *;
 
-.mapa-clientes {
-  position: relative;
-  @media (max-width: 599px) { display: grid; gap: 8px; }
+// Dos opciones unidas en un solo control
+.mapa-vistas {
+  display: inline-flex; overflow: hidden; border: 1px solid $line; border-radius: $radius; background: $surface;
+  button { min-height: 44px; padding: 0 18px; border: 0; background: none; color: $muted; font: inherit; font-size: 0.875rem; cursor: pointer; transition: background 150ms; &:hover { background: $soft; } &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; } }
+  button + button { border-left: 1px solid $line; }
+  button[aria-pressed='true'] { background: $activo; color: $ink; font-weight: 600; }
+  @media (max-width: 599px) { display: flex; width: 100%; button { flex: 1; } }
 }
-.mapa-clientes__leyenda, .mapa-clientes__ficha { position: absolute; z-index: 5; left: 12px; margin: 0; border: 1px solid $line; border-radius: $radius; background: $surface; @media (max-width: 599px) { position: static; } }
-.mapa-clientes__leyenda {
-  top: 12px; display: grid; gap: 2px; min-width: 200px; padding: 6px; font-size: 0.875rem;
-  button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border: 0; border-radius: $radius; background: none; color: $ink; font: inherit; text-align: left; cursor: pointer; transition: background 150ms; }
-  button:hover:not(:disabled) { background: $soft; }
-  button[aria-pressed='true'] { background: $activo; font-weight: 600; box-shadow: inset 0 0 0 1px $ink; }
-  button:disabled { opacity: 0.5; cursor: default; }
-  // El color es el dato: el mismo del marcador
-  i { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: $ink; color: #fff; font-size: 0.6875rem; }
-  span { flex: 1; }
-  b { color: $muted; font-weight: 400; font-variant-numeric: tabular-nums; }
-  // En celular va antes del mapa: se elige y se ve el resultado
-  @media (max-width: 599px) { order: -2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.mapa-clientes__ficha {
-  bottom: 28px; display: grid; gap: 4px; width: min(380px, calc(100% - 84px)); padding: 14px;
-  @media (max-width: 599px) { position: relative; order: -1; left: 0; bottom: 0; width: 100%; }
-  strong { padding-right: 36px; overflow-wrap: anywhere; }
-  small { color: $muted; font-size: 0.8125rem; }
-  p { margin: 4px 0; font-size: 0.875rem; }
-  div { display: flex; flex-wrap: wrap; gap: 8px; }
-}
-.mapa-clientes__cerrar { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: $radius; background: none; color: $muted; cursor: pointer; &:hover { background: $soft; } }
 
-// La primera línea es el nombre; la segunda, su clasificación
-.cliente-etiqueta {
-  padding: 4px 10px; border: 1px solid $line; border-left: 3px solid #64748b; border-radius: $radius; background: $surface; color: $muted !important; font-weight: 400 !important; line-height: 1.35; text-align: left; white-space: pre; pointer-events: none;
-  &::first-line { color: $ink; font-weight: 600; }
-  &--principal { border-left-color: #9333ea; }
-  &--directo { border-left-color: #16a34a; }
-  &--tercero { border-left-color: #ea580c; }
-  &--otro { border-left-color: #1f2937; }
+// Una sola pieza: la lista pegada al mapa, como en Google Maps. En celular, el mapa arriba y la lista debajo
+.mapa-clientes {
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); height: max(460px, calc(100dvh - 148px)); overflow: hidden; border: 1px solid $line; border-radius: $radius; background: $surface;
+  @media (max-width: 899px) { grid-template-columns: minmax(0, 1fr); height: auto; }
+}
+.mapa-clientes__mapa {
+  min-width: 0; min-height: 0; order: 1; scroll-margin-top: 72px; background: $soft;
+  .mapa-google, .mapa-marcas, .mapa-marcas__lienzo { height: 100%; border-radius: 0; }
+  @media (max-width: 899px) { order: 0; height: 48dvh; }
+}
+.mapa-clientes__panel {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid $line;
+  > p { margin: 0; padding: 14px 16px; color: $muted; font-size: 0.8125rem; }
+  > ul { position: relative; flex: 0 1 auto; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+  > ul > li + li { border-top: 1px solid $line; }
+  li > button {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; background: none; color: $ink; font: inherit; text-align: left; cursor: pointer; transition: background 150ms;
+    &:hover { background: $soft; }
+    &:focus-visible { outline: 2px solid $ink; outline-offset: -2px; }
+    // El color es el dato: el mismo del marcador
+    i { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 0.75rem; }
+    span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+    strong { font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+  }
+  small { color: $muted; font-size: 0.8125rem; }
+  li > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; animation: aparecer 180ms ease; small { flex: 1 1 100%; } .p-button, a { padding-inline: 12px; white-space: nowrap; } }
+  @media (max-width: 899px) { border-right: 0; border-top: 1px solid $line; > ul { overflow: visible; } }
+}
+.mapa-clientes__elegido { background: $activo; > button:hover { background: none !important; } }
+.mapa-clientes__filtros { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-bottom: 1px solid $line; }
+// El punto lleva el color del marcador: explica el mapa y filtra a la vez
+.mapa-clientes__tipos {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid $line; border-radius: $radius; background: none; color: $ink; font: inherit; font-size: 0.8125rem; cursor: pointer; transition: background 150ms; &:hover { background: $soft; } &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; } &[aria-pressed='true'] { border-color: $ink; background: $activo; font-weight: 600; } }
+  i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  b { color: $muted; font-weight: 400; font-variant-numeric: tabular-nums; }
+  @media (max-width: 899px) { button { min-height: 44px; padding: 0 12px; } }
 }

@@ -7,13 +7,13 @@ type Direccion = Pick<DatosPunto, 'direccion' | 'departamento' | 'provincia' | '
 export interface Base extends Direccion { punto: Coordenadas | null; fija: boolean }
 
 /** Ajustar el marcador a la puerta no cambia la dirección: la de Google es solo la más cercana. */
-const MISMO_LUGAR_M = 20;
+export const MISMO_LUGAR_M = 20;
 
 export const baseDe = ({ direccion, departamento, provincia, distrito, google, punto }: DatosPunto): Base => ({ direccion, departamento, provincia, distrito, google, punto, fija: false });
 export const direccionDe = ({ direccion, departamento, provincia, distrito, google }: Base): Direccion => ({ direccion, departamento, provincia, distrito, google });
 
 /** Suficiente para distancias cortas. */
-function metrosEntre(a: Coordenadas, b: Coordenadas): number {
+export function metrosEntre(a: Coordenadas, b: Coordenadas): number {
   const grado = 111_320;
   return Math.hypot((a.latitude - b.latitude) * grado, (a.longitude - b.longitude) * grado * Math.cos((a.latitude * Math.PI) / 180));
 }

@@ -5,12 +5,14 @@ import { HttpAdapterHost } from '@nestjs/core';
 import { WebSocket, WebSocketServer } from 'ws';
 
 import type { Persona } from '../../../comun/tipos/persona';
+import { puede } from '../../acceso/utilidades/permisos';
 import { IngresoService } from '../../acceso/servicios/ingreso.service';
 import { type Marcas, NovedadesRepositorio, type Presente } from '../tipos/novedad';
 import { leToca, redactar } from '../utilidades/redactar';
 
 const RUTA = '/api/tiempo-real';
 const LATIDO_MS = 20_000;
+const PRESENTES_MS = 1_000;
 const MAX_POR_PERSONA = 6;
 /** Código con que la web sabe que su sesión terminó y no debe reconectar. */
 const SESION_TERMINADA = 4001;
@@ -30,6 +32,7 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
   private vueltas = 0;
   private latido?: NodeJS.Timeout;
   private espera?: NodeJS.Timeout;
+  private conteo?: NodeJS.Timeout;
   private cola: Promise<void> = Promise.resolve();
 
   constructor(private readonly host: HttpAdapterHost, private readonly ingreso: IngresoService, private readonly novedades: NovedadesRepositorio) {}
@@ -43,6 +46,7 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
   onApplicationShutdown(): void {
     clearInterval(this.latido);
     clearTimeout(this.espera);
+    clearTimeout(this.conteo);
     for (const { socket } of this.conexiones) socket.terminate();
     this.servidor.close();
   }
@@ -57,7 +61,7 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
 
   /** Cambiaron los clientes copiados del ERP: cada pantalla vuelve a pedir lo suyo. No lleva ningún dato. */
   refrescar(): void {
-    for (const conexion of this.conexiones) this.enviar(conexion, { tipo: 'refrescar' });
+    for (const conexion of this.conexiones) if (puede(conexion.yo, 'EN_VIVO')) this.enviar(conexion, { tipo: 'refrescar' });
   }
 
   private async abrir(request: IncomingMessage, socket: Duplex, cabeza: Buffer): Promise<void> {
@@ -85,8 +89,13 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
     this.conexiones.add(conexion);
     socket.on('pong', () => { conexion.vivo = true; });
     socket.on('error', () => socket.terminate());
-    socket.on('close', () => { this.conexiones.delete(conexion); this.encolar(() => this.presentes()); });
-    this.encolar(() => this.presentes());
+    socket.on('close', () => { this.conexiones.delete(conexion); this.contarPresentes(); });
+    this.contarPresentes();
+  }
+
+  /** Los que entran y salen casi a la vez se cuentan juntos: a la hora de ingreso serían cientos de avisos seguidos. */
+  private contarPresentes(): void {
+    this.conteo ??= setTimeout(() => { this.conteo = undefined; this.encolar(() => this.presentes()); }, PRESENTES_MS);
   }
 
   private latir(): void {
@@ -110,18 +119,28 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
     if (this.conexiones.size === 0) return;
     // Quien salió, fue reemplazado o perdió el acceso deja de recibir antes de repartir nada
     const abiertas = await this.ingreso.abiertas();
-    for (const { socket, yo } of this.conexiones) if (!abiertas.has(yo.sesion)) socket.close(SESION_TERMINADA);
+    for (const conexion of this.conexiones) {
+      const { socket, yo } = conexion;
+      const actual = abiertas.get(yo.sesion);
+      if (!actual) { socket.close(SESION_TERMINADA); continue; }
+      if (actual.rol === yo.rol && actual.permisos.join() === yo.permisos.join()) continue;
+      // Le cambiaron el rol o los permisos: valen desde ya, y su pantalla se rehace
+      conexion.yo = { ...yo, rol: actual.rol, permisos: actual.permisos };
+      this.enviar(conexion, { tipo: 'permisos' });
+    }
     const marcas = this.marcas ??= await this.novedades.marcas();
     const filas = await this.novedades.desde(marcas);
     if (filas.length === 0) return;
     const ultimo = (origen: string, antes: number) => filas.reduce((mayor, fila) => (fila.origen === origen ? Math.max(mayor, Number(fila.id)) : mayor), antes);
     this.marcas = { historial: ultimo('CLIENTE', marcas.historial), auditoria: ultimo('ACCESO', marcas.auditoria), erp: ultimo('ERP', marcas.erp) };
-    const activas = [...this.conexiones].filter(({ yo }) => abiertas.has(yo.sesion));
+    const activas = [...this.conexiones].filter(({ yo }) => abiertas.has(yo.sesion) && (puede(yo, 'AVISOS') || puede(yo, 'EN_VIVO')));
     const carteras = await this.novedades.carteras([...new Set(activas.map(({ yo }) => yo.id))]);
     for (const conexion of activas) {
       const { id, rol } = conexion.yo;
       const suyas = filas.filter((fila) => leToca(fila, rol, carteras.get(id))).map((fila) => redactar(fila, id));
-      if (suyas.length > 0) this.enviar(conexion, { tipo: 'novedades', novedades: suyas });
+      if (suyas.length === 0) continue;
+      const refrescar = !puede(conexion.yo, 'EN_VIVO') ? null : suyas.some(({ clienteId }) => clienteId !== null) ? 'todo' : 'accesos';
+      this.enviar(conexion, { tipo: 'novedades', novedades: puede(conexion.yo, 'AVISOS') ? suyas : [], refrescar });
     }
   }
 
@@ -132,7 +151,7 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
     const abiertas = await this.ingreso.abiertas();
     const personas = new Map<number, Presente>();
     for (const { yo } of this.conexiones) {
-      const desde = abiertas.get(yo.sesion);
+      const desde = abiertas.get(yo.sesion)?.inicio;
       if (desde) personas.set(yo.id, { nombre: yo.nombre, rol: yo.rol, desde });
     }
     for (const admin of admins) this.enviar(admin, { tipo: 'presentes', personas: [...personas.values()] });

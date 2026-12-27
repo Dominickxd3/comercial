@@ -15,7 +15,7 @@ import { dispositivo } from '../../auditoria/utilidades/eventos';
 import { PersonaDialog, type Vista } from '../componentes/PersonaDialog';
 import type { Cartera, Directorio, EstadoCuenta, Persona } from '../servicios/tipos';
 
-type Ventana = { tipo: 'editar'; persona: Persona | null; vista?: Vista; cuenta?: string } | { tipo: 'sesion' | 'suspender'; persona: Persona } | null;
+type Ventana = { tipo: 'editar'; persona: Persona | null; vista?: Vista; cuenta?: string; nombre?: string } | { tipo: 'sesion' | 'suspender'; persona: Persona } | null;
 const SESION = { ACTIVA: 'Activa', CERRADA: 'Cerrada', EXPIRADA: 'Expirada' };
 
 function SuspenderDialog({ persona, alCerrar, aplicar }: { persona: Persona; alCerrar: () => void; aplicar: (motivo: string) => Promise<void> }) {
@@ -79,7 +79,7 @@ export function useAccesos(alCambiar?: () => void) {
     ...(persona.cerrada ? [['Terminó', fechaHora(persona.cerrada)] as [string, string]] : []), ['Dispositivo', dispositivo(persona.navegador)], ['IP', persona.ip ?? 'Sin dato'],
   ];
   const ventanas = !ventana ? null : ventana.tipo === 'editar' ? carteras.datos && directorio.datos && (
-    <PersonaDialog key={ventana.cuenta ?? ventana.persona?.id ?? 'nueva'} persona={ventana.persona} vista={ventana.vista} cuentaInicial={ventana.cuenta} carteras={carteras.datos.carteras} directorio={directorio.datos}
+    <PersonaDialog key={ventana.cuenta ?? ventana.persona?.id ?? 'nueva'} persona={ventana.persona} vista={ventana.vista} cuentaInicial={ventana.cuenta} nombreInicial={ventana.nombre} carteras={carteras.datos.carteras} directorio={directorio.datos}
       alCerrar={cerrar} alGuardar={() => { cerrar(); recargar(); }} />
   ) : ventana.tipo === 'suspender' ? (
     <SuspenderDialog persona={ventana.persona} alCerrar={cerrar} aplicar={(motivo) => fijar(ventana.persona, 'SUSPENDIDO', motivo, 'Acceso suspendido')} />
@@ -92,6 +92,6 @@ export function useAccesos(alCambiar?: () => void) {
 
   return {
     personas: personas.datos?.usuarios ?? null, carteras: carteras.datos?.carteras ?? null, listo: partes.every((parte) => parte.datos), error: partes.find((parte) => parte.error && !parte.datos)?.error ?? null,
-    recargar, opciones, ventanas, cerrarSesion, habilitar, verHistorial, darAcceso: (cuenta?: string) => setVentana({ tipo: 'editar', persona: null, cuenta }),
+    recargar, opciones, ventanas, cerrarSesion, habilitar, verHistorial, darAcceso: (cuenta?: string, nombre?: string) => setVentana({ tipo: 'editar', persona: null, cuenta, nombre }),
   };
 }

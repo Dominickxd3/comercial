@@ -1,8 +1,9 @@
-import { type CanActivate, createParamDecorator, type ExecutionContext, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
+import { type CanActivate, createParamDecorator, type ExecutionContext, ForbiddenException, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 import { clientIp } from '../../../comun/http/ip-cliente';
-import type { OrigenPeticion, Persona, Rol } from '../../../comun/tipos/persona';
+import type { OrigenPeticion, Permiso, Persona, Rol } from '../../../comun/tipos/persona';
+import { puede, sinPermiso } from '../utilidades/permisos';
 import { IngresoService } from '../servicios/ingreso.service';
 
 export interface Peticion { method?: string; url?: string; headers: Record<string, string | string[] | undefined>; ip?: string; body?: unknown; persona?: Persona }
@@ -10,11 +11,15 @@ export const peticionDe = (context: ExecutionContext): Peticion => context.switc
 
 const PUBLICO = 'publico';
 const ROLES = 'roles';
+const REQUIERE = 'requiere';
 export const noExiste = ({ method, url }: Peticion): string => `Cannot ${method} ${url?.split('?')[0]}`;
 /** Ruta que no pide sesión. */
 export const Publico = () => SetMetadata(PUBLICO, true);
 /** Solo estas personas; sin esto, cualquiera con sesión. */
 export const SoloRoles = (...roles: Rol[]) => SetMetadata(ROLES, roles);
+
+/** Solo quien tiene este permiso, sea por su rol o porque un administrador se lo dio. */
+export const Requiere = (...permisos: Permiso[]) => SetMetadata(REQUIERE, permisos);
 
 /** Guardia global: toda ruta exige sesión salvo que se marque pública. */
 @Injectable()
@@ -30,7 +35,10 @@ export class SesionGuard implements CanActivate {
     if (roles && !roles.includes(request.persona.rol)) {
       // Igual que una ruta que no existe: no se confirma qué hay para otros roles
       throw new NotFoundException(noExiste(request));
-    };
+    }
+    const faltan = (this.reflector.getAllAndOverride<Permiso[] | undefined>(REQUIERE, lugares) ?? []).filter((uno) => !puede(request.persona!, uno));
+    if (faltan.length === 1 && faltan[0]!.startsWith('XLS_')) throw new ForbiddenException(sinPermiso(faltan[0]!));
+    if (faltan.length > 0) throw new NotFoundException(noExiste(request));
     return true;
   }
 }

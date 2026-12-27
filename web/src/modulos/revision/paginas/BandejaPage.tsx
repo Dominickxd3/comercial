@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { useDatos } from '../../../compartido/api/useDatos';
+import { nivelEspera, tiempoEspera } from '../../../compartido/formato/espera';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { useCelular } from '../../../compartido/navegacion/useCelular';
 import { consulta, useFiltros } from '../../../compartido/navegacion/useFiltros';
@@ -14,7 +15,7 @@ import { PanelCliente } from '../../cartera/componentes/PanelCliente';
 import type { Cartera } from '../../cartera/tipos/cliente';
 
 type Situacion = 'PENDIENTE' | 'CORREGIDO' | 'OBSERVADO' | 'APROBADO';
-interface Fila { id: number; clienteId: number; cliente: string; cartera: string | null; punto: string; direccion: string; distrito: string | null; observacion: string | null; modificado: string; persona: string; fotos: number }
+interface Fila { id: number; clienteId: number; cliente: string; cartera: string | null; punto: string; direccion: string; distrito: string | null; observacion: string | null; modificado: string; esperaDesde: string; persona: string; fotos: number }
 const SITUACIONES: { id: Situacion; texto: string; vacio: string }[] = [
   { id: 'PENDIENTE', texto: 'Pendientes de revisión', vacio: 'No hay nada por revisar.' }, { id: 'CORREGIDO', texto: 'Corregidos', vacio: 'Nadie corrigió observaciones todavía.' },
   { id: 'OBSERVADO', texto: 'Observados', vacio: 'No hay observaciones abiertas.' }, { id: 'APROBADO', texto: 'Aprobados', vacio: 'Todavía no se aprobó ninguno.' },
@@ -28,6 +29,7 @@ export function BandejaPage() {
   const [abierto, setAbierto] = useState<number | null>(null);
   const carteras = useDatos<{ carteras: Cartera[] }>('/carteras').datos?.carteras ?? [];
   const { datos, error, cargando, recargar } = useDatos<{ conteos: Record<Situacion, number>; total: number; filas: Fila[] }>(`/revision?${consulta(filtros)}`);
+  const espera = filtros.situacion === 'PENDIENTE' || filtros.situacion === 'CORREGIDO';
   const abrir = (id: number) => (celular ? navegar(`/clientes/${id}`) : setAbierto(id));
 
   return (
@@ -45,7 +47,7 @@ export function BandejaPage() {
       {datos && (datos.filas.length === 0 ? <Vacio icono="pi-inbox" titulo={filtros.buscar || filtros.cartera ? 'Ninguno coincide' : SITUACIONES.find(({ id }) => id === filtros.situacion)!.vacio} /> : (
         <>
           <table className="rejilla">
-            <thead><tr><th>Cliente</th><th>Dirección</th><th>Registrado por</th><th>Fotos</th><th>Fecha</th><th><span className="sr-only">Abrir</span></th></tr></thead>
+            <thead><tr><th>Cliente</th><th>Dirección</th><th>Registrado por</th><th>Fotos</th><th>{espera ? 'En espera' : 'Fecha'}</th><th><span className="sr-only">Abrir</span></th></tr></thead>
             <tbody>
               {datos.filas.map((fila) => (
                 <tr key={fila.id} className="rejilla__abre fila-nueva" aria-selected={abierto === fila.clienteId} onClick={() => abrir(fila.clienteId)}>
@@ -53,7 +55,8 @@ export function BandejaPage() {
                   <td data-titulo="Dirección"><span className="rejilla__dos"><span>{[fila.direccion, fila.distrito].filter(Boolean).join(', ')}</span>{fila.observacion && filtros.situacion !== 'APROBADO' && <small>Observación: {fila.observacion}</small>}</span></td>
                   <td data-titulo="Registrado por">{nombreCorto(fila.persona)}</td>
                   <td data-titulo="Fotos">{fila.fotos === 0 ? <span className="marca marca--pendiente">Sin fotos</span> : cuenta(fila.fotos, 'foto', 'fotos')}</td>
-                  <td data-titulo="Fecha">{fechaHora(fila.modificado)}</td>
+                  {espera ? <td data-titulo="En espera"><span className="rejilla__dos"><span className={nivelEspera(fila.esperaDesde) > 0 ? 'espera espera--tarde' : 'espera'}><i className="pi pi-clock" aria-hidden="true" /> {tiempoEspera(fila.esperaDesde)}</span><small>Desde {fechaHora(fila.esperaDesde)}</small></span></td>
+                    : <td data-titulo="Fecha">{fechaHora(fila.modificado)}</td>}
                   <td className="rejilla__abrir"><button type="button" aria-label={`Revisar ${fila.cliente}`}><i className="pi pi-chevron-right" aria-hidden="true" /></button></td>
                 </tr>
               ))}

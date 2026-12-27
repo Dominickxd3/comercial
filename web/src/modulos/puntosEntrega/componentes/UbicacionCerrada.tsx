@@ -12,7 +12,7 @@ const Dato = ({ nombre, valor }: { nombre: string; valor: string | null }) => (
 );
 
 /** La ubicación guardada, solo para mirar: la misma distribución del formulario, sin nada que se pueda cambiar. */
-export function UbicacionCerrada({ cliente, punto, alContinuar }: { cliente: Cliente; punto: Punto; alContinuar: () => void }) {
+export function UbicacionCerrada({ cliente, punto, motivo = 'Ya está guardada. Podrás cambiarla si te piden una corrección.', alContinuar }: { cliente: Cliente; punto: Punto; motivo?: string; alContinuar: () => void }) {
   const [centrado, setCentrado] = useState(0);
   const { latitude, longitude } = punto;
   const marcador = useMemo(() => ({ latitude: latitude!, longitude: longitude! }), [latitude, longitude]);
@@ -21,7 +21,7 @@ export function UbicacionCerrada({ cliente, punto, alContinuar }: { cliente: Cli
   return (
     <div className="ubicacion">
       <div className="ubicacion__buscar">
-        <Cerrado>Ya está guardada. Podrás cambiarla si te piden una corrección.</Cerrado>
+        <Cerrado>{motivo}</Cerrado>
         {referencial && <p className="ubicacion__erp"><small>Dirección referencial</small>{referencial}</p>}
         <div className="ubicacion__lugar ubicacion__lugar--guardada">
           <i className="pi pi-map-marker" aria-hidden="true" />
@@ -30,7 +30,7 @@ export function UbicacionCerrada({ cliente, punto, alContinuar }: { cliente: Cli
         </div>
       </div>
 
-      <div className="ubicacion__mapa"><MapaPunto punto={marcador} centro={null} centrado={centrado} etiqueta={punto.nombre === 'Local' ? undefined : punto.nombre} /></div>
+      <div className="ubicacion__mapa"><MapaPunto cliente={cliente} punto={marcador} centro={null} centrado={centrado} /></div>
 
       <dl className="ubicacion__datos">
         {punto.nombre !== 'Local' && <Dato nombre="Nombre del punto" valor={punto.nombre} />}

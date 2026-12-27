@@ -1,7 +1,9 @@
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 
 import { ErrorApi, mensajeDe } from '../api/api';
+import { recortar } from './recortar';
+import { prepararSonido, sonar } from './sonido';
 import { type Aviso, type AvisoVisible, TarjetaAvisos } from './TarjetaAvisos';
 import { type ContenidoAviso, VentanaAviso } from './VentanaAviso';
 
@@ -23,17 +25,20 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
   const [visibles, setVisibles] = useState<AvisoVisible[]>([]);
   const [ventana, setVentana] = useState<{ aviso: ContenidoAviso; visible: boolean } | null>(null);
   const responder = useRef<(acepta: boolean) => void>(() => undefined);
+  useEffect(prepararSonido, []);
   const avisos = useMemo<Avisos>(() => {
     const avisar = (aviso: ContenidoAviso) => new Promise<boolean>((resolve) => {
       // Solo una a la vez: la anterior queda como cancelada
       responder.current(false);
       responder.current = resolve;
+      sonar(true);
       setVentana({ aviso, visible: true });
     });
-    const mostrar = (...nuevos: Aviso[]) => setVisibles((antes) => [
+    // Todo aviso suena, salvo que la persona lo haya apagado en la campana
+    const mostrar = (...nuevos: Aviso[]) => { if (nuevos.length === 0) return; sonar(nuevos.some(({ nivel }) => nivel === 'warn' || nivel === 'error')); setVisibles((antes) => recortar([
       ...antes.filter(({ titulo, texto }) => !nuevos.some((nuevo) => nuevo.titulo === titulo && nuevo.texto === texto)),
       ...nuevos.map((nuevo) => ({ ...nuevo, id: siguiente++ })),
-    ].slice(-MAX_VISIBLES));
+    ], MAX_VISIBLES)); };
     return {
       exito: (texto) => mostrar({ nivel: 'success', titulo: texto }),
       error: (error) => {

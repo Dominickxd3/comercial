@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import type { Rol } from '../../../comun/tipos/persona';
+import { permisosDe } from '../../acceso/utilidades/permisos';
 import type { Contexto } from '../../auditoria/tipos/registro';
 import type { DatosPunto, PuntoGuardado } from '../tipos/punto';
 import { type Apartado, apartadosDe } from '../utilidades/correccion';
@@ -48,7 +50,7 @@ function servicio(estado: string, apartados: Apartado[] = []) {
     confirmar: async () => { hecho.push('confirmado'); return true; }, retirar: async () => { hecho.push('retirado'); return true; } };
   return { hecho, puntos: new PuntosService({ exigir: async () => ({}), exigirEdicion: async () => undefined } as never, repositorio as never) };
 }
-const como = (rol: string) => ({ yo: { rol } }) as Contexto;
+const como = (rol: Rol) => ({ yo: { rol, permisos: permisosDe(rol, {}) } }) as unknown as Contexto;
 
 test('el vendedor no reenvía ni retira lo que ya envió, salvo que le pidan corregirlo', async () => {
   for (const estado of ['CONFIRMADO', 'VALIDADO']) {
@@ -60,7 +62,7 @@ test('el vendedor no reenvía ni retira lo que ya envió, salvo que le pidan cor
   const { hecho, puntos } = servicio('OBSERVADO', ['fotografias']);
   await puntos.confirmar(como('VENDEDOR'), 7, 1, Buffer.alloc(8));
   assert.deepEqual(hecho, ['confirmado']);
-  await assert.rejects(puntos.revisar(como('VENDEDOR'), 7, 1, Buffer.alloc(8), true, null, []), /no permite revisar/);
+  await assert.rejects(puntos.revisar(como('VENDEDOR'), 7, 1, Buffer.alloc(8), true, null, []), /No tienes este permiso: aprobar/);
 });
 
 test('otro punto del vendedor no reemplaza al principal', async () => {

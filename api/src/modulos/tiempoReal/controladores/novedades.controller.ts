@@ -2,7 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { Persona } from '../../../comun/tipos/persona';
-import { Yo } from '../../acceso/guardias/sesion.guard';
+import { Requiere, Yo } from '../../acceso/guardias/sesion.guard';
 import { NovedadesRepositorio } from '../tipos/novedad';
 import { redactar } from '../utilidades/redactar';
 
@@ -17,4 +17,9 @@ export class NovedadesController {
     const [filas, incompletos] = await Promise.all([this.novedades.recientes(yo), this.novedades.incompletos(yo)]);
     return { novedades: filas.map((fila) => redactar(fila, yo.id)), incompletos };
   }
+
+  @Get('espera')
+  @Requiere('REVISION')
+  @ApiOperation({ summary: 'Cuántos clientes esperan aprobación y desde cuándo' })
+  espera(@Yo() yo: Persona) { return this.novedades.espera(yo); }
 }

@@ -3,8 +3,9 @@ import sql from 'mssql/msnodesqlv8';
 
 import { DatabaseService } from '../../../baseDatos/database.service';
 import type { Rol } from '../../../comun/tipos/persona';
+import { ESPERA_DESDE, ULTIMA_CONFIRMACION } from '../../revision/utilidades/espera';
 import { alcance } from '../../cartera/utilidades/alcance';
-import { type FilaNovedad, type Marcas, NovedadesRepositorio } from '../tipos/novedad';
+import { type Espera, type FilaNovedad, type Marcas, NovedadesRepositorio } from '../tipos/novedad';
 
 const CLIENTES = `'CLIENTE' AS origen, CAST(h.id_historial AS varchar(20)) AS id, h.fecha_utc AS fecha, h.operacion AS accion,
   CASE WHEN h.id_foto IS NOT NULL THEN 'FOTO' WHEN h.id_contacto IS NOT NULL THEN 'CONTACTO' WHEN h.id_punto IS NOT NULL THEN 'PUNTO' ELSE 'CLASIFICACION' END AS sobre,
@@ -52,8 +53,12 @@ export class NovedadesSql extends NovedadesRepositorio {
 
   async recientes(yo: { id: number; rol: Rol }): Promise<FilaNovedad[]> {
     const accesos = yo.rol === 'ADMIN' ? `UNION ALL SELECT * FROM (SELECT TOP (30) ${ACCESOS} ORDER BY a.id_auditoria DESC) y` : '';
+    // Con carteras propias se parte de sus clientes: recorrer el historial de todos hasta juntar 30 suyos es mucho más lento
+    const mios = alcance(yo.rol, 'c') === '1 = 1' ? '1 = 1' : `h.id_historial IN (SELECT TOP (30) m.id_historial FROM dbo.UsuarioCarteras uc
+      INNER JOIN dbo.ClientesERP d ON d.cod_vendedor = uc.cod_cartera INNER JOIN dbo.Historial m ON m.id_cliente = d.id_cliente
+      WHERE uc.id_usuario = @yo AND uc.hasta_utc IS NULL ORDER BY m.id_historial DESC)`;
     return (await (await this.peticion()).input('yo', sql.Int, yo.id).query<FilaNovedad>(`
-      SELECT TOP (30) * FROM (SELECT * FROM (SELECT TOP (30) ${CLIENTES} WHERE ${alcance(yo.rol, 'c')} ORDER BY h.id_historial DESC) x ${accesos}
+      SELECT TOP (30) * FROM (SELECT * FROM (SELECT TOP (30) ${CLIENTES} WHERE ${mios} ORDER BY h.id_historial DESC) x ${accesos}
         UNION ALL SELECT * FROM (SELECT TOP (10) ${ERP(`x.fecha_utc >= DATEADD(day, -7, sysutcdatetime()) AND ${alcance(yo.rol, 'c')}`)} ORDER BY MAX(x.id_cambio) DESC) z) t
       ORDER BY fecha DESC;`)).recordset;
   }
@@ -61,6 +66,13 @@ export class NovedadesSql extends NovedadesRepositorio {
   async incompletos(yo: { id: number; rol: Rol }): Promise<number> {
     return (await (await this.peticion()).input('yo', sql.Int, yo.id).query<{ n: number }>(`
       SELECT COUNT(*) AS n FROM dbo.vw_ClientesCartera v WHERE v.completo = 0 AND v.ultimo_cambio_utc IS NOT NULL AND ${alcance(yo.rol, 'v')};`)).recordset[0]?.n ?? 0;
+  }
+
+  async espera(yo: { id: number; rol: Rol }): Promise<Espera> {
+    return (await (await this.peticion()).input('yo', sql.Int, yo.id).query<Espera>(`
+      SELECT COUNT(DISTINCT p.id_cliente) AS clientes, MIN(${ESPERA_DESDE}) AS desde
+      FROM dbo.PuntosEntrega p INNER JOIN dbo.ClientesERP c ON c.id_cliente = p.id_cliente AND c.activo = 1 ${ULTIMA_CONFIRMACION}
+      WHERE p.activo = 1 AND p.estado = 'CONFIRMADO' AND ${alcance(yo.rol, 'c')};`)).recordset[0] ?? { clientes: 0, desde: null };
   }
 
   private async peticion(): Promise<sql.Request> { return (await this.database.pool).request(); }

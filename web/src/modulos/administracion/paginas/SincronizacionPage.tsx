@@ -3,75 +3,73 @@ import { useState } from 'react';
 import { useDatos } from '../../../compartido/api/useDatos';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { Cargando, ErrorCarga } from '../../../compartido/plantilla/Estados';
+import { type CambioErp, type Copia, explicar, MASIVO, resumirCopia } from '../utilidades/cambio-erp';
+import './administracion.scss';
 
-interface Ejecucion { id: number; inicio: string; fin: string | null; estado: 'EN_CURSO' | 'CORRECTA' | 'ERROR'; leidos: number | null; nuevos: number | null; modificados: number | null; retirados: number | null; reasignados: number; error: string | null }
-interface Estado {
-  dias: number; ultima: Ejecucion | null; correcta: { fecha: string; leidos: number; minutos: number } | null; semana: { ejecuciones: number; errores: number };
-  clientes: { activos: number; inactivos: number }; ejecuciones: Ejecucion[]; cambios: Partial<Record<string, number>>;
-}
-interface CambioErp { id: string; fecha: string; tipo: string; clienteId: number; cliente: string; activo: boolean; antes: string | null; despues: string | null }
+interface Ejecucion extends Copia { id: number; inicio: string; estado: 'EN_CURSO' | 'CORRECTA' | 'ERROR'; error: string | null }
+interface Estado { dias: number; ultima: Ejecucion | null; correcta: { minutos: number } | null; semana: { errores: number }; ejecuciones: Ejecucion[]; cambios: Partial<Record<string, number>> }
 
 /** Corre cada 5 minutos: con 20 sin una copia correcta, algo pasa. */
 const ATRASO_MIN = 20;
-const TIPOS: [string, string, string][] = [['NUEVO', 'Clientes nuevos', 'nuevo'], ['CARTERA', 'Reasignados', 'revision'], ['RETIRADO', 'Inactivados', 'pendiente'], ['REACTIVADO', 'Reactivados', 'listo']];
+/** Tope de filas que manda la API. */
+const TOPE = 100;
+const TIPOS: [string, string][] = [['NUEVO', 'Nuevos'], ['CARTERA', 'Cambiaron de cartera'], ['RETIRADO', 'Inactivados'], ['REACTIVADO', 'Reactivados']];
 const MARCA: Record<string, [string, string]> = {
-  NUEVO: ['Nuevo', 'nuevo'], CARTERA: ['Reasignado', 'revision'], RETIRADO: ['Inactivado', 'pendiente'], REACTIVADO: ['Reactivado', 'listo'], NOMBRE: ['Cambió de nombre', ''],
-  SUPERVISOR: ['Cambió de supervisor', ''], CLASIFICACION: ['Cambió de clasificación', ''], DIRECCION: ['Cambió de dirección', ''], CONTACTO: ['Cambió de contacto', ''],
+  NUEVO: ['Nuevo', 'nuevo'], CARTERA: ['Cartera', 'revision'], RETIRADO: ['Inactivado', 'pendiente'], REACTIVADO: ['Reactivado', 'listo'], NOMBRE: ['Nombre', ''],
+  SUPERVISOR: ['Supervisor', ''], CLASIFICACION: ['Tipo de cliente', ''], DIRECCION: ['Dirección', ''], CONTACTO: ['Contacto', ''],
 };
-const n = (valor: number | null | undefined): string => (valor ?? 0).toLocaleString('es-PE');
+const n = (valor: number | undefined): string => (valor ?? 0).toLocaleString('es-PE');
 
 export function SincronizacionPage() {
   const [tipo, setTipo] = useState('');
   const { datos, error, recargar } = useDatos<Estado>('/administracion/sincronizacion');
   const cambios = useDatos<{ cambios: CambioErp[] }>(`/administracion/sincronizacion/cambios?tipo=${tipo}`).datos?.cambios;
   if (!datos) return error ? <ErrorCarga texto={error} reintentar={recargar} /> : <Cargando />;
-  const { ultima, correcta, semana, clientes } = datos;
+  const { ultima, correcta, semana, dias } = datos;
   const situacion = ultima?.estado === 'ERROR' ? { tono: 'error', texto: 'La última copia falló' } : !correcta || correcta.minutos > ATRASO_MIN ? { tono: 'pendiente', texto: 'Atrasada' } : { tono: 'listo', texto: 'Al día' };
+  const total = Object.values(datos.cambios).reduce<number>((suma, uno) => suma + (uno ?? 0), 0);
+  const delTipo = datos.cambios[tipo] ?? 0;
 
   return (
     <div className="modulo">
       <header className="modulo__titulo">
-        <div><h1>Sincronización con el ERP</h1><p>Última copia correcta: {correcta ? `${fechaHora(correcta.fecha)} · ${cuenta(correcta.leidos, 'cliente leído', 'clientes leídos')}` : 'ninguna todavía'}. El portal solo lee el ERP, nunca lo modifica.</p></div>
+        <h1>Sincronización con el ERP</h1>
         <span className={`marca marca--${situacion.tono}`} role="status">{situacion.texto}</span>
       </header>
-      {ultima?.estado === 'ERROR' && <p className="aviso-error" role="alert"><strong>{fechaHora(ultima.inicio)}:</strong> {ultima.error ?? 'Sin detalle.'}</p>}
-      <div className="indicadores">
-        <div className="indicador"><span>Clientes activos</span><strong>{n(clientes.activos)}</strong><small>{cuenta(clientes.inactivos, 'inactivo', 'inactivos')}</small></div>
-        {TIPOS.map(([id, texto]) => <button key={id} type="button" className="indicador" aria-pressed={tipo === id} onClick={() => setTipo(tipo === id ? '' : id)}><span>{texto}</span><strong>{n(datos.cambios[id])}</strong><small>en {datos.dias} días</small></button>)}
-        <div className="indicador"><span>Errores</span><strong>{n(semana.errores)}</strong><small>de {cuenta(semana.ejecuciones, 'ejecución', 'ejecuciones')}</small></div>
-      </div>
+      {ultima?.estado === 'ERROR' ? <p className="aviso-error" role="alert"><strong>{fechaHora(ultima.inicio)}:</strong> {ultima.error ?? 'Sin detalle.'}</p>
+        : semana.errores > 0 && <p className="modulo__nota">{cuenta(semana.errores, 'copia falló', 'copias fallaron')} en los últimos {dias} días. Las siguientes salieron bien.</p>}
       <section className="seccion">
-        <h2>Últimos cambios{tipo && `: ${TIPOS.find(([id]) => id === tipo)?.[1].toLowerCase()}`}</h2>
-        {!cambios ? <Cargando /> : cambios.length === 0 ? <p className="modulo__nota">Todavía no hay cambios de este tipo.</p> : (
-          <table className="rejilla">
-            <thead><tr><th>Cliente</th><th>Cambio</th><th>Antes</th><th>Ahora</th><th>Fecha</th></tr></thead>
+        <h2>Qué cambió en los últimos {dias} días</h2>
+        <div className="pildoras" role="group" aria-label="Tipo de cambio">
+          <button type="button" className="pildora" aria-pressed={!tipo} onClick={() => setTipo('')}>Todos <b>{n(total)}</b></button>
+          {TIPOS.map(([id, texto]) => <button key={id} type="button" className="pildora" aria-pressed={tipo === id} onClick={() => setTipo(tipo === id ? '' : id)}>{texto} <b>{n(datos.cambios[id])}</b></button>)}
+        </div>
+        {!cambios ? <Cargando /> : cambios.length === 0 ? <p className="modulo__nota">No hubo cambios de este tipo.</p> : (
+          <table className="rejilla tabla-cambios">
+            <thead><tr><th>Cliente</th><th>Cambio</th><th>Detalle</th><th>Fecha</th></tr></thead>
             <tbody>{cambios.map((cambio) => {
               const [texto, tono] = MARCA[cambio.tipo] ?? [cambio.tipo, ''];
+              const masivo = !tipo && cambio.juntos >= MASIVO;
+              const filtrable = TIPOS.some(([id]) => id === cambio.tipo);
               return (
                 <tr key={cambio.id}>
-                  <td className="rejilla__principal"><strong>{cambio.cliente}</strong></td>
+                  <td className="rejilla__principal"><strong>{masivo ? `${n(cambio.juntos)} clientes` : cambio.cliente}</strong>{masivo && filtrable && <button type="button" className="ver-todos" onClick={() => setTipo(cambio.tipo)}>Ver cuáles</button>}</td>
                   <td data-titulo="Cambio"><span className={`marca marca--${tono}`}>{texto}</span></td>
-                  <td data-titulo="Antes">{cambio.antes ?? '—'}</td><td data-titulo="Ahora">{cambio.despues ?? '—'}</td><td data-titulo="Fecha">{fechaHora(cambio.fecha)}</td>
+                  <td data-titulo="Detalle">{masivo && cambio.tipo !== 'RETIRADO' && cambio.tipo !== 'REACTIVADO' ? 'En una misma copia' : explicar(cambio)}</td>
+                  <td data-titulo="Fecha">{fechaHora(cambio.fecha)}</td>
                 </tr>
               );
             })}</tbody>
           </table>
         )}
+        {tipo && delTipo > TOPE && cambios && <p className="modulo__nota">Se muestran los {TOPE} más recientes de {n(delTipo)}.</p>}
       </section>
       <section className="seccion">
-        <h2>Ejecuciones con cambios o errores</h2>
+        <h2>Últimas copias con cambios</h2>
         {datos.ejecuciones.length === 0 ? <p className="modulo__nota">Ninguna trajo cambios.</p> : (
-          <table className="rejilla">
-            <thead><tr><th>Inicio</th><th>Resultado</th>{['Nuevos', 'Modificados', 'Reasignados', 'Inactivados'].map((texto) => <th key={texto} className="rejilla__numero">{texto}</th>)}</tr></thead>
-            <tbody>{datos.ejecuciones.map((una) => (
-              <tr key={una.id}>
-                <td className="rejilla__principal"><strong>{fechaHora(una.inicio)}</strong></td>
-                <td data-titulo="Resultado"><span className={`marca marca--${una.estado === 'ERROR' ? 'error' : 'listo'}`} title={una.error ?? undefined}>{una.estado === 'ERROR' ? 'Error' : una.estado === 'EN_CURSO' ? 'En curso' : 'Correcta'}</span></td>
-                <td data-titulo="Nuevos" className="rejilla__numero">{n(una.nuevos)}</td><td data-titulo="Modificados" className="rejilla__numero">{n(una.modificados)}</td>
-                <td data-titulo="Reasignados" className="rejilla__numero">{n(una.reasignados)}</td><td data-titulo="Inactivados" className="rejilla__numero">{n(una.retirados)}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <ul className="copias">{datos.ejecuciones.map((una) => (
+            <li key={una.id}><time dateTime={una.inicio}>{fechaHora(una.inicio)}</time>{una.estado === 'ERROR' ? <span className="copias__error"><i className="pi pi-exclamation-circle" aria-hidden="true" /> Falló: {una.error ?? 'sin detalle'}</span> : <span>{resumirCopia(una)}</span>}</li>
+          ))}</ul>
         )}
       </section>
     </div>

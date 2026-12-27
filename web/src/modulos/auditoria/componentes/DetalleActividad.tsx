@@ -1,18 +1,19 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from 'primereact/button';
-import { Image } from 'primereact/image';
 
+import { FotoGuardada } from '../../../compartido/plantilla/FotoGuardada';
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { fechaHora } from '../../../compartido/formato/fechas';
 import { AbrirEnMaps } from '../../../compartido/mapas/AbrirEnMaps';
-import { MapaMarcas, type Marca } from '../../../compartido/mapas/MapaMarcas';
+import type { MarcaGoogle } from '../../../compartido/mapas/IconoCliente';
+import { MapaGoogle } from '../../../compartido/mapas/MapaGoogle';
 import { VentanaFlotante } from '../../../compartido/plantilla/VentanaFlotante';
 import type { Rol } from '../../acceso/contexto/SesionContext';
 import { ROL } from '../../administracion/servicios/tipos';
 import { type Actividad, describir, dispositivo, exactitud, lejos, metros, sinUbicacion } from '../utilidades/eventos';
 import './auditoria.scss';
 
-const PERSONA = '#1d4ed8';
+const PERSONA = '#475569';
 const PUNTO = '#202020';
 
 /** Quién, qué, desde dónde y qué cambió. Sin `alFiltrarCliente` ya se está en la ficha del cliente y no ofrece ir a ella. */
@@ -21,8 +22,8 @@ export function ContenidoActividad({ actividad, alFiltrarCliente }: { actividad:
   const { clienteId, latitude, longitude, puntoLatitude, puntoLongitude, precisionM, distanciaM, diferencias, detalle } = actividad;
   const { texto, tono } = describir(actividad);
   const motivo = sinUbicacion(actividad);
-  const equipo: Marca | null = latitude !== null && longitude !== null ? { id: 'equipo', latitude, longitude, titulo: nombreCorto(actividad.persona ?? 'Equipo'), color: PERSONA, margenM: precisionM } : null;
-  const punto: Marca | null = puntoLatitude !== null && puntoLongitude !== null ? { id: 'punto', latitude: puntoLatitude, longitude: puntoLongitude, titulo: 'Punto de entrega', color: PUNTO } : null;
+  const equipo: MarcaGoogle | null = latitude !== null && longitude !== null ? { id: 'equipo', latitude, longitude, titulo: nombreCorto(actividad.persona ?? 'Equipo'), detalle: 'Ubicación de la persona', color: PERSONA } : null;
+  const punto: MarcaGoogle | null = puntoLatitude !== null && puntoLongitude !== null ? { id: 'punto', latitude: puntoLatitude, longitude: puntoLongitude, titulo: 'Punto de entrega', color: PUNTO } : null;
   const datos: [string, string | null][] = [
     ['Cliente', actividad.cliente], ['Punto', actividad.punto], ['Fecha y hora', fechaHora(actividad.fecha)], ['Hecho por', actividad.autor && nombreCorto(actividad.autor)], ['Detalle', detalle],
     ['Dispositivo', actividad.navegador && dispositivo(actividad.navegador)], ['IP', actividad.ip],
@@ -44,14 +45,14 @@ export function ContenidoActividad({ actividad, alFiltrarCliente }: { actividad:
             <tbody>{diferencias.map(({ campo, antes, despues }) => <tr key={campo}><th scope="row">{campo}</th><td>{antes ?? 'Sin dato'}</td><td className="cambios__nuevo">{despues ?? 'Sin dato'}</td></tr>)}</tbody></table>
         </section>
       )}
-      {actividad.fotoId && <section className="seccion"><h2>Fotografía</h2><Image src={`/api/fotos/${actividad.fotoId}`} alt="Fotografía de este evento" preview className="actividad__foto" /></section>}
+      {actividad.fotoId && <section className="seccion"><h2>Fotografía</h2><FotoGuardada src={`/api/fotos/${actividad.fotoId}`} alt="Fotografía de este evento" className="actividad__foto" /></section>}
       <section className="seccion">
         <h2>Dónde realizó la actividad</h2>
         {motivo && <p className="actividad__motivo"><i className="pi pi-map-marker" aria-hidden="true" /> {motivo}</p>}
         {equipo && (
           <>
             {/* Con punto de entrega, los dos lugares se ven juntos en el mapa de abajo */}
-            {!punto && <MapaMarcas marcas={[equipo]} />}
+            {!punto && <MapaGoogle marcas={[equipo]} />}
             <div className="actividad__pie"><span>{equipo.latitude.toFixed(6)}, {equipo.longitude.toFixed(6)}</span>
               <AbrirEnMaps latitude={equipo.latitude} longitude={equipo.longitude} /></div>
           </>
@@ -60,8 +61,8 @@ export function ContenidoActividad({ actividad, alFiltrarCliente }: { actividad:
       {equipo && punto && (
         <section className="seccion">
           <h2>Ubicaciones comparadas</h2>
-          <MapaMarcas marcas={[punto, equipo]} />
-          <p className="leyenda"><span><i style={{ '--color': PUNTO } as object} /> Punto de entrega</span><span><i style={{ '--color': PERSONA } as object} /> Persona (el círculo es la zona donde pudo estar)</span>{distanciaM !== null && <strong>A {metros(distanciaM)}</strong>}</p>
+          <MapaGoogle marcas={[punto, equipo]} />
+          <p className="leyenda"><span><i style={{ '--color': PUNTO } as object} /> Punto de entrega</span><span><i style={{ '--color': PERSONA } as object} /> Persona</span>{distanciaM !== null && <strong>A {metros(distanciaM)}</strong>}</p>
         </section>
       )}
     </>

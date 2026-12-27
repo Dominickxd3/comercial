@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'primereact/button';
 
+import { useDatos } from '../../../compartido/api/useDatos';
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta, fechaHora } from '../../../compartido/formato/fechas';
 import { useFiltros } from '../../../compartido/navegacion/useFiltros';
@@ -8,8 +9,10 @@ import { Buscar } from '../../../compartido/plantilla/Buscar';
 import { Cargando, ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
 import { iniciales } from '../../../compartido/plantilla/menu';
 import { contiene } from '../../cartera/utilidades/carteras';
+import { SolicitudesAcceso } from '../componentes/SolicitudesAcceso';
 import { MenuPersona } from '../componentes/MenuPersona';
 import { useAccesos } from '../hooks/useAccesos';
+import type { Solicitud } from '../servicios/solicitudes';
 import { type Persona, ROL } from '../servicios/tipos';
 import './administracion.scss';
 
@@ -20,7 +23,8 @@ type Filtro = 'HABILITADO' | 'SUSPENDIDO' | 'SESION' | null;
 const bloqueo = ({ trabajadorVigente, erpActivo }: Persona): string | null => (trabajadorVigente === false ? 'Cesado en el ERP' : erpActivo === false ? 'Inactivo en el ERP' : null);
 
 export function PersonasPage() {
-  const { personas, carteras, listo, error, recargar, opciones, ventanas, darAcceso } = useAccesos();
+  const solicitudes = useDatos<{ solicitudes: Solicitud[] }>('/administracion/solicitudes');
+  const { personas, carteras, listo, error, recargar, opciones, ventanas, darAcceso } = useAccesos(() => solicitudes.recargar());
   const [{ buscar: texto }, cambiar] = useFiltros({ buscar: '' });
   const [filtro, setFiltro] = useState<Filtro>(null);
   if (error) return <ErrorCarga texto={error} reintentar={recargar} />;
@@ -42,6 +46,7 @@ export function PersonasPage() {
         <div><h1>Usuarios y accesos</h1><p>Las cuentas no se eliminan: se suspenden o desactivan, y su historial queda.</p></div>
         <Button icon="pi pi-plus" label="Dar acceso" onClick={() => darAcceso()} />
       </header>
+      <SolicitudesAcceso solicitudes={solicitudes.datos?.solicitudes ?? []} elegir={({ cuenta: quien, nombre: suNombre }) => darAcceso(quien, suNombre)} alCambiar={recargar} />
       <div className="pildoras" role="group" aria-label="Filtrar por estado">
         {marcas.map(([id, n, uno, varios]) => <button key={id} type="button" className="pildora" aria-pressed={filtro === id} onClick={() => setFiltro(filtro === id ? null : id)}><b>{n}</b> {n === 1 ? uno : varios}</button>)}
       </div>

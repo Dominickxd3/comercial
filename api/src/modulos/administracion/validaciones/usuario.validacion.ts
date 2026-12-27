@@ -22,12 +22,17 @@ function parseTrabajador(value: unknown): number | null {
   return value as number;
 }
 
-export function parseUsuarioNuevo(value: unknown): UsuarioNuevo {
-  const raw = objeto(value);
-  const cuenta = obligatorio(raw.cuenta, 'Usuario o correo', 150).toLowerCase();
+export function parseCuenta(value: unknown): string {
+  const cuenta = obligatorio(objeto(value).cuenta, 'Usuario o correo', 150).toLowerCase();
   if (!CORREO.test(cuenta) && !/^[a-z0-9._-]{1,50}$/.test(cuenta)) {
     throw new BadRequestException('Escribe el usuario del ERP o el correo de Google.');
   }
+  return cuenta;
+}
+
+export function parseUsuarioNuevo(value: unknown): UsuarioNuevo {
+  const raw = objeto(value);
+  const cuenta = parseCuenta(raw);
   return {
     cuenta, nombre: texto(raw.nombre, 'Nombre', 150), rol: parseRol(raw.rol), carteras: parseCarteras(raw.carteras),
     trabajadorId: parseTrabajador(raw.trabajadorId), sinTrabajador: raw.sinTrabajador === true,

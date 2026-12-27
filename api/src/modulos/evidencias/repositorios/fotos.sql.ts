@@ -30,13 +30,19 @@ export class FotosSql extends FotosRepositorio {
       SELECT ${COLUMNAS_FOTO} FROM ${DESDE_FOTO} WHERE f.id_foto = @foto;`)).recordset[0] ?? null;
   }
 
+  async nombreCliente(clienteId: number): Promise<string> {
+    return (await (await this.database.pool).request().input('cliente', sql.Int, clienteId).query<{ nombre: string }>(`
+      SELECT c.nombre + CASE WHEN c.ruc LIKE '%[^0]%' AND EXISTS (SELECT 1 FROM dbo.ClientesERP o WHERE o.nombre = c.nombre AND o.id_cliente <> c.id_cliente) THEN N' ' + c.ruc ELSE N'' END AS nombre
+      FROM dbo.ClientesERP c WHERE c.id_cliente = @cliente;`)).recordset[0]?.nombre ?? '';
+  }
+
   async crear(foto: FotoNueva, registro: Registro): Promise<void> {
     const peticion = (await this.cambios.peticion(registro)).input('foto', sql.UniqueIdentifier, foto.id).input('punto', sql.Int, foto.puntoId)
       .input('tipo', sql.VarChar(10), foto.tipo).input('origen', sql.VarChar(8), foto.origen)
-      .input('bytes', sql.Int, foto.bytes).input('sha', sql.Char(64), foto.sha256);
+      .input('bytes', sql.Int, foto.bytes).input('sha', sql.Char(64), foto.sha256).input('subida', sql.DateTime2(3), foto.subida);
     await this.cambios.ejecutar(peticion, `
-      INSERT INTO dbo.Fotos (id_foto, id_punto, tipo, origen, tamano_bytes, sha256, subida_por)
-      VALUES (@foto, @punto, @tipo, @origen, @bytes, @sha, @yo);${anotar({ punto: '@punto', foto: '@foto' })}`).catch((error: unknown) => {
+      INSERT INTO dbo.Fotos (id_foto, id_punto, tipo, origen, tamano_bytes, sha256, subida_por, subida_utc)
+      VALUES (@foto, @punto, @tipo, @origen, @bytes, @sha, @yo, @subida);${anotar({ punto: '@punto', foto: '@foto' })}`).catch((error: unknown) => {
       if (error instanceof Error && error.message.includes('CK_Fotos_Tipo')) throw new ConflictException('Todavía no se puede guardar la «Foto del cliente»: falta ejecutar el script 013 en la base. Elige otro tipo o avisa a Sistemas.');
       throw error;
     });

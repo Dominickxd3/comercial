@@ -20,8 +20,8 @@ const TITULO: Record<Vista, string> = { informacion: 'Editar información', rol:
 interface Props { persona: Persona | null;
   /** Qué parte se edita; al dar acceso se ve todo. */
   vista?: Vista;
-  /** Cuenta del ERP ya elegida al dar acceso. */
-  cuentaInicial?: string;
+  /** Cuenta del ERP, o correo de Google, ya elegida al dar acceso. */
+  cuentaInicial?: string; nombreInicial?: string;
   carteras: Cartera[]; directorio: Directorio; alCerrar: () => void; alGuardar: () => void }
 
 const PERMISOS: Record<Rol, string> = {
@@ -29,15 +29,15 @@ const PERMISOS: Record<Rol, string> = {
   DISTRIBUCION: 'Consulta todos los clientes y revisa ubicaciones. No edita datos.', ADMIN: 'Ve todo, administra accesos y consulta la auditoría.',
 };
 
-export function PersonaDialog({ persona, vista, cuentaInicial = '', carteras, directorio, alCerrar, alGuardar }: Props) {
+export function PersonaDialog({ persona, vista, cuentaInicial = '', nombreInicial = '', carteras, directorio, alCerrar, alGuardar }: Props) {
   const { exito, error: mostrarError } = useAvisos();
   const [cuenta, setCuenta] = useState(cuentaInicial);
-  const [nombre, setNombre] = useState('');
+  const [nombre, setNombre] = useState(nombreInicial);
   const [rol, setRol] = useState<Rol>(persona?.rol ?? 'VENDEDOR');
   const [elegidas, setElegidas] = useState<string[]>(persona?.carteras ?? []);
-  const [conGoogle, setConGoogle] = useState(false);
+  const [conGoogle, setConGoogle] = useState(cuentaInicial.includes('@'));
   const [trabajadorId, setTrabajadorId] = useState(persona?.trabajadorId ?? directorio.cuentas.find((item) => item.cuenta === cuentaInicial)?.trabajadorId ?? null);
-  const [verTodas, setVerTodas] = useState(false);
+  const [verTodas, setVerTodas] = useState(directorio.cuentas.some((item) => item.cuenta === cuentaInicial && item.trabajadorId === null));
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const vigentes = directorio.cuentas.filter((item) => item.trabajadorId !== null);

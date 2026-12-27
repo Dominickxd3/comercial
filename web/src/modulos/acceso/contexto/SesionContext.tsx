@@ -6,7 +6,11 @@ import type { Punto } from '../../../compartido/mapas/ubicacion';
 import { fijarCuenta, olvidarLecturas, recuperarSesion, respaldarSesion } from '../../../compartido/sinConexion/respaldo';
 
 export type Rol = 'VENDEDOR' | 'SUPERVISOR' | 'DISTRIBUCION' | 'ADMIN';
-export interface Usuario { cuenta: string; nombre: string; rol: Rol; ultimoIngreso: string | null }
+/** Lo da su rol o un administrador. Aquí solo decide qué se muestra: quien lo exige es la API. */
+export type Permiso = 'MAPA' | 'REVISION' | 'REPORTES' | 'HISTORIAL' | 'UBI_CREAR' | 'UBI_CAMBIAR' | 'UBI_QUITAR' | 'FOTO_AGREGAR' | 'FOTO_QUITAR' | 'CONT_CREAR' | 'CONT_CAMBIAR' | 'CONT_QUITAR' | 'CLASIFICAR' | 'APROBAR' | 'CORREGIR' | 'XLS_CLIENTES' | 'XLS_REPORTES' | 'AVISOS' | 'EN_VIVO';
+/** Registrar ubicación, fotos o contactos. */
+export const REGISTRO: Permiso[] = ['UBI_CREAR', 'UBI_CAMBIAR', 'UBI_QUITAR', 'FOTO_AGREGAR', 'FOTO_QUITAR', 'CONT_CREAR', 'CONT_CAMBIAR', 'CONT_QUITAR'];
+export interface Usuario { cuenta: string; nombre: string; rol: Rol; permisos: Permiso[]; ultimoIngreso: string | null }
 interface RespuestaSesion { usuario: Usuario | null; aviso: string | null; opciones: { googleClientId: string | null } }
 export type Credencial = { usuario: string; clave: string } | { idToken: string };
 
@@ -18,6 +22,9 @@ interface Sesion {
   /** Sin la ubicación del equipo, el servidor no abre la sesión. */
   entrar: (credencial: Credencial, equipo: Punto, reemplazar: boolean) => Promise<void>;
   salir: () => Promise<void>;
+  puede: (permiso: Permiso) => boolean;
+  /** Le cambiaron los permisos con el portal abierto. */
+  releer: () => Promise<void>;
   /** Acaba de ingresar en esta pestaña; al volver con la sesión abierta es falso. */
   recienIngreso: boolean;
   /** Terminó la pantalla de carga y ya se ve el portal. */
@@ -36,8 +43,11 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const conSesion = estado.usuario !== null;
   useEffect(() => { if (!conSesion) setAbierto(false); }, [conSesion]);
 
-  const leer = useCallback(async () => {
-    const { usuario, aviso, opciones } = await api<RespuestaSesion>('/sesion').catch(async (error: unknown) => {
+  const leer = useCallback(async (automatica = false) => {
+    const { usuario, aviso, opciones } = await api<RespuestaSesion>('/sesion', { automatica }).then((sesion) => {
+      if (sesion.usuario) void respaldarSesion(sesion);
+      return sesion;
+    }).catch(async (error: unknown) => {
       // Sin internet se sigue con la sesión que ya estaba abierta en este equipo
       const guardada = error instanceof ErrorApi && error.estado === 0 ? await recuperarSesion<RespuestaSesion>() : null;
       if (!guardada) throw error;
@@ -61,8 +71,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       await api('/sesion', { metodo: 'POST', cuerpo: { ...credencial, reemplazar, equipo } });
       setRecienIngreso(true);
       await leer();
-      void respaldarSesion(await api('/sesion'));
     },
+    puede: (permiso) => estado.usuario?.permisos?.includes(permiso) ?? false,
+    // Ya no es un ingreso: no hay que volver a saludar
+    releer: async () => { setRecienIngreso(false); await leer(true); },
     salir: async () => {
       await api('/sesion/salir', { metodo: 'POST' }).catch(() => undefined);
       await olvidarLecturas();

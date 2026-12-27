@@ -22,8 +22,8 @@ export class IngresoController {
     const estado = await this.ingreso.estado(cookie, automatica === undefined);
     const opciones = { googleClientId: this.ingreso.googleClientId() };
     if (!estado.usuario) return { usuario: null, aviso: estado.motivo ? this.ingreso.aviso(estado) : null, opciones };
-    const { cuenta, nombre, rol, ultimoIngreso } = estado.usuario;
-    return { usuario: { cuenta, nombre, rol, ultimoIngreso }, aviso: null, opciones };
+    const { cuenta, nombre, rol, permisos, ultimoIngreso } = estado.usuario;
+    return { usuario: { cuenta, nombre, rol, permisos, ultimoIngreso }, aviso: null, opciones };
   }
 
   @Post()

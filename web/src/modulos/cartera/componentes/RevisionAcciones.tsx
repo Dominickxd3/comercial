@@ -8,6 +8,7 @@ import { useAvisos } from '../../../compartido/avisos/AvisosContext';
 import { escribir } from '../../../compartido/formulario/escribir';
 import { equipoActual } from '../../../compartido/mapas/ubicacion';
 import { useEquipoListo } from '../../../compartido/mapas/useEquipoListo';
+import { useSesion } from '../../acceso/contexto/SesionContext';
 import type { Apartado, Punto } from '../tipos/cliente';
 import { APARTADOS } from '../utilidades/correccion';
 
@@ -17,6 +18,7 @@ export const seRevisa = (punto: Punto): boolean => !punto.porSubir && (punto.est
 /** La decisión sobre un punto. Con varios puntos se dice de cuál es. */
 export function RevisionAcciones({ ruta, punto, varios, alCambiar }: { ruta: string; punto: Punto; varios: boolean; alCambiar: () => void }) {
   const { exito, error } = useAvisos();
+  const { puede } = useSesion();
   useEquipoListo();
   const [ocupado, setOcupado] = useState(false);
   const [observando, setObservando] = useState(false);
@@ -37,8 +39,8 @@ export function RevisionAcciones({ ruta, punto, varios, alCambiar }: { ruta: str
   return (
     <div className="revision__acciones" role="group" aria-label={`Revisión de ${punto.nombre}`}>
       {varios && <strong>{punto.nombre}</strong>}
-      <Button outlined severity="danger" label="Solicitar corrección" disabled={ocupado} onClick={() => setObservando(true)} />
-      {punto.estado === 'CONFIRMADO' && <Button outlined icon="pi pi-check" className="revision__aprobar" label="Aprobar registro" loading={ocupado && !observando} onClick={() => void revisar(true)} />}
+      {puede('CORREGIR') && <Button outlined severity="danger" label="Solicitar corrección" disabled={ocupado} onClick={() => setObservando(true)} />}
+      {punto.estado === 'CONFIRMADO' && puede('APROBAR') && <Button outlined icon="pi pi-check" className="revision__aprobar" label="Aprobar registro" loading={ocupado && !observando} onClick={() => void revisar(true)} />}
       <Dialog header="Solicitar corrección" visible={observando} onHide={() => setObservando(false)} draggable={false} className="ventana"
         footer={<Button label="Enviar al vendedor" loading={ocupado} disabled={!observacion.trim() || apartados.length === 0} onClick={() => void revisar(false)} />}>
         <fieldset className="correccion__apartados">

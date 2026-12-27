@@ -20,6 +20,14 @@ test('otra persona, otro cliente u otro día de Lima son otra fila', () => {
   assert.equal(visitasDe(filas, 2)[1]!.hechos[0]!.tono, 'listo');
 });
 
+test('cada tema cae siempre en su casilla', () => {
+  const textos = (lista: Movimiento[]) => visitasDe(lista, 1)[0]!.casillas.map((casilla) => casilla?.texto ?? null);
+  assert.deepEqual(textos([uno(9, 'VALIDAR', 'PUNTO'), uno(8, 'RETIRAR', 'FOTO'), uno(7, 'CREAR', 'FOTO'), uno(6, 'CREAR', 'FOTO'), uno(5, 'CONFIRMAR', 'PUNTO'), uno(4, 'CREAR', 'PUNTO')]), ['Ubicación confirmada', '2 fotos', null, 'Aprobado']);
+  assert.deepEqual(textos([uno(2, 'RETIRAR', 'CONTACTO')]), [null, null, 'Contacto retirado', null]);
+  assert.deepEqual(textos([uno(3, 'OBSERVAR', 'PUNTO'), uno(2, 'VALIDAR', 'PUNTO')]), [null, null, null, 'Por corregir']);
+  assert.deepEqual(textos([uno(1, 'MODIFICAR', 'CLASIFICACION')]), [null, null, null, 'Clasificado']);
+});
+
 test('guardar varias veces el mismo contacto no cuenta como varios', () => {
   assert.deepEqual(visitasDe([uno(2, 'MODIFICAR', 'CONTACTO'), uno(1, 'MODIFICAR', 'CONTACTO')], 6)[0]!.hechos.map(({ texto }) => texto), ['Actualizó contacto']);
 });
