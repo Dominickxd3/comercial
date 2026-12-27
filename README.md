@@ -52,7 +52,7 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 
 ### Mapa y revisión
 
-- Todos los mapas usan el de Google insertado como página, que no usa la clave ni gasta la cuota; los íconos se dibujan encima. Sin internet se usa OpenFreeMap; las zonas ya vistas quedan guardadas en el equipo.
+- Todos los mapas usan el de Google insertado como página, que no usa la clave ni gasta la cuota; los íconos se dibujan encima. Al mover el marcador, la calle y el distrito se leen de OpenFreeMap (datos de OpenStreetMap), también sin costo. Sin internet se usa OpenFreeMap; las zonas ya vistas quedan guardadas en el equipo.
 - Mapa de clientes con un ícono por tipo y el nombre. Al tocar uno, el mapa se acerca y muestra su ficha.
 - Bandeja para aprobar un registro o pedir su corrección, con el historial de cambios.
 
@@ -60,7 +60,7 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 
 - **Equipo:** los vendedores y sus carteras.
 - **Consumo de mapas:** consultas a Google Maps de hoy y del mes, por servicio. Desde ahí se cambia la clave del mapa, que se prueba con Google antes de guardarse.
-- **Avance comercial:** cuánto lleva registrado cada vendedor. También hay reportes en Excel.
+- **Avance comercial:** cuánto lleva registrado cada vendedor. Los reportes muestran la semana día por día, y al tocar una barra se ve qué se registró en cada cliente, y se bajan en Excel.
 - **Usuarios y accesos:** dar acceso, cambiar el rol, suspender y cerrar sesiones. Las cuentas no se eliminan.
 - **Solicitudes de acceso:** quien comprueba su cuenta del ERP o de Google y aún no tiene acceso queda como solicitud; el administrador recibe el aviso y la acepta o la rechaza ahí mismo.
 - **Seguridad y auditoría:** quién hizo qué, cuándo y desde dónde, con mapa; ingresos fallidos, cambios de permisos, sesiones abiertas y accesos suspendidos.
@@ -68,7 +68,7 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 
 ### Avisos y uso sin internet
 
-- Avisos en vivo con sonido. Cada notificación lleva a la pantalla que corresponde.
+- Avisos en vivo con sonido. Cada notificación lleva a la pantalla que corresponde. Si un cliente se inactiva en el ERP, el administrador y el supervisor de esa cartera reciben el aviso; al vendedor y a distribución les queda en la campana.
 - Se instala como aplicación (PWA). Sin señal, vendedores y supervisores siguen consultando y registrando; lo guardado se sube al volver la conexión.
 
 ## Reglas del negocio
@@ -161,8 +161,9 @@ Los scripts están en `database/`, se ejecutan en orden y los aplica una persona
 | 014 | Consumo de Google Maps por día |
 | 015 | Permisos por persona, acción por acción: qué ve, qué registra, cambia o quita, qué exporta y qué recibe en tiempo real |
 | 016 | Índices para que las consultas principales respondan rápido |
+| 017 | Permiso para que los cambios de clientes del ERP lleguen en segundos |
 
-La copia corre cada 5 minutos. Con `ERP_SERVIDOR_ENLAZADO` configurado y alguna pantalla abierta, la API revisa además cada 10 segundos si algo cambió, solo leyendo, y adelanta la copia.
+La copia corre cada 5 minutos. Con `ERP_SERVIDOR_ENLAZADO` configurado y alguna pantalla abierta, la API revisa además cada 10 segundos si algo cambió, solo leyendo, y adelanta la copia. Requiere el 017.
 
 Si se repite el 002, hay que volver a ejecutar el 008. El código debe ser compatible con SQL Server 2014.
 

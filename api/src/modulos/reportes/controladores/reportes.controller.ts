@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 
 import { type Columna, libroExcel, TIPO_XLSX } from '../../../comun/excel/libro';
 import type { OrigenPeticion, Persona } from '../../../comun/tipos/persona';
-import type { Crudo } from '../../../comun/validaciones/campos';
+import { type Crudo, parseId } from '../../../comun/validaciones/campos';
 import { Origen, Requiere, SoloRoles, Yo } from '../../acceso/guardias/sesion.guard';
 import { EquipoSql } from '../repositorios/equipo.sql';
 import { type FilaReporte, ReportesSql } from '../repositorios/reportes.sql';
@@ -18,6 +18,9 @@ const COLUMNAS: Columna<FilaReporte>[] = [
   ['Clientes trabajados', 18, (f) => f.clientes], ['Ubicaciones', 14, (f) => f.ubicaciones], ['Fotografías', 14, (f) => f.fotos], ['Contactos', 12, (f) => f.contactos],
   ['Clasificaciones', 15, (f) => f.clasificaciones], ['Aprobados', 12, (f) => f.aprobados], ['Observados', 12, (f) => f.observados],
 ];
+
+/** Más que esto no se lee en una ventana: para eso está el Excel. */
+const TOPE_DETALLE = 300;
 
 @ApiTags('reportes')
 @Controller('reportes')
@@ -43,6 +46,14 @@ export class ReportesController {
   async avance(@Yo() yo: Persona, @Query() query: Crudo) {
     const consulta = parseReporte(query);
     return { desde: dia(consulta.desde), hasta: ultimoDia(consulta.hasta), periodo: consulta.periodo, ...await this.reportes.avance(yo, consulta) };
+  }
+
+  @Get('detalle')
+  @Requiere('REPORTES')
+  @ApiOperation({ summary: 'Qué hizo cada persona en cada cliente entre dos fechas; de una sola persona si se indica' })
+  async detalle(@Yo() yo: Persona, @Query() query: Crudo) {
+    const persona = query.persona ? parseId(query.persona, 'La persona') : null;
+    return { tope: TOPE_DETALLE, trabajos: await this.reportes.detalle(yo, parseReporte(query), persona, TOPE_DETALLE) };
   }
 
   @Get('avance/excel')

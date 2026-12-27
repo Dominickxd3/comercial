@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buscarCarteras, buscarVendedores } from './carteras';
+import { buscarCarteras, buscarVendedores, nombresCarteras } from './carteras';
 
 const cartera = (codigo: string, nombre: string | null) => ({ codigo, nombre, clientes: 1, nuevos: 0, completos: 0 });
 const todas = [cartera('017', 'MINO NORTE 02'), cartera('S62', 'Región Ica'), cartera('sin', null)];
@@ -22,4 +22,11 @@ test('busca vendedores por su nombre o por una de sus carteras', () => {
   assert.deepEqual(cuentas('ana pena'), ['apena']);
   assert.deepEqual(cuentas('ica'), ['jsoto']);
   assert.deepEqual(cuentas('nadie'), []);
+});
+
+test('nombra las carteras y pone primero la que se busca', () => {
+  assert.equal(nombresCarteras(todas), 'MINO NORTE 02, Región Ica, sin');
+  assert.equal(nombresCarteras(todas, 'ica'), 'Región Ica, MINO NORTE 02, sin');
+  assert.equal(nombresCarteras(todas, 'nadie'), 'MINO NORTE 02, Región Ica, sin');
+  assert.equal(nombresCarteras([]), '');
 });

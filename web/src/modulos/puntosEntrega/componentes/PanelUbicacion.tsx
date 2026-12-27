@@ -56,15 +56,13 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   const [error, setError] = useState<string | null>(null);
   const [ubicando, setUbicando] = useState(false);
   const [centrado, setCentrado] = useState(0);
-  // Solo a quien está buscando en Google se le consulta, al mover, qué calle hay ahí: cada consulta gasta cuota
-  const [buscado, setBuscado] = useState(false);
   const [revisado, setRevisado] = useState(false);
   const [quitadas, setQuitadas] = useState(0);
   // Se guarda contra la versión que la persona tenía a la vista: así se detecta si otra guardó mientras tanto
   const version = useRef(punto?.version ?? '');
   const cambiar = (cambio: Partial<DatosPunto>) => { setTocado(true); setDatos((antes) => ({ ...antes, ...cambio })); };
-  const { resultado, cercana, comprobando, alMover, olvidar, recordar } = useEvaluacion(ruta, datos, (marcador, lugar) =>
-    setDatos((antes) => ({ ...antes, marcador, ...direccionAlMover(base, antes, marcador?.direccion ? limpiar('direccion', marcador.direccion) : null, lugar) })));
+  const { resultado, cercana, sinCalle, comprobando, alMover, olvidar, recordar } = useEvaluacion(ruta, datos, (marcador, lugar, cruza) =>
+    setDatos((antes) => ({ ...antes, marcador, ...direccionAlMover(base, antes, marcador?.direccion ? limpiar('direccion', marcador.direccion) : null, lugar, cruza) })));
   const diferente = resultado?.estado === 'REVISAR' ? resultado : null;
   const { google } = datos;
   const cambiada = !base.fija && base.direccion !== '' && datos.direccion !== base.direccion;
@@ -104,7 +102,6 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     olvidar();
     recordar(encontrado, { direccion, lugar: oficial });
     setLocalizado(name);
-    setBuscado(true);
     const deBusqueda = { punto: encontrado, google: { ...encontrado, placeId: id }, direccion, ...oficial };
     setBase(baseDe({ ...datos, ...deBusqueda }));
     cambiar({ ...deBusqueda, marcador: { direccion, distrito: oficial.distrito }, diferenciaAceptada: false });
@@ -112,7 +109,6 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
   /** Vuelve a dejar el lugar como en `base`; la referencia, el horario y las observaciones no se tocan. */
   function dejarLugar({ direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada }: DatosPunto) {
     olvidar();
-    setBuscado(false);
     setLocalizado(null);
     setError(null);
     const nuevos = { ...datos, direccion, departamento, provincia, distrito, punto: lugar, google: deGoogle, marcador, diferenciaAceptada };
@@ -132,8 +128,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
 
   function mover(lugar: Coordenadas) {
     cambiar({ punto: lugar, marcador: null, diferenciaAceptada: false });
-    // Sin búsqueda no se gasta en preguntar qué calle hay ahí: la dirección se escribe o se conserva
-    if (buscado) alMover(lugar); else olvidar();
+    alMover(lugar);
   }
 
   async function usarMiLugar() {
@@ -142,8 +137,8 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
     setUbicando(false);
     if ('motivo' in lugar) { setError(lugar.motivo === 'BLOQUEADA' ? 'El navegador tiene bloqueada la ubicación. Permítela para este sitio.' : 'No se pudo obtener tu ubicación. Sal a un lugar abierto e intenta de nuevo.'); setTocado(true); return; }
     setError(null);
-    setBuscado(false);
-    cambiar({ punto: exacto(lugar), google: null, marcador: null, diferenciaAceptada: false });
+    cambiar({ google: null });
+    mover(exacto(lugar));
   }
 
   async function guardar(event: FormEvent) {
@@ -190,6 +185,7 @@ export function PanelUbicacion({ ruta, cliente, punto, varios, compacto = false,
             <div>
               <strong>{nombreLugar ?? ([datos.direccion, datos.distrito && !datos.direccion.includes(datos.distrito) && datos.distrito].filter(Boolean).join(', ') || datos.nombre)}</strong>
               <em>{comprobando ? 'Buscando la dirección del marcador…' : ajustado ? 'Punto ajustado a mano' : google ? 'Ubicación localizada' : 'Punto marcado'}{!comprobando && (tocado ? ' · Sin guardar' : punto?.porSubir ? ' · Por subir' : ' · Guardada')}</em>
+              {sinCalle && !comprobando && <em>No encontramos la calle de este punto: revisa la dirección.</em>}
               {cercana && !cambiada && !diferente && <em>Más cerca del marcador: {cercana.direccion}</em>}
               <span>
                 <button type="button" onClick={() => setCentrado((valor) => valor + 1)}>Centrar ubicación</button>

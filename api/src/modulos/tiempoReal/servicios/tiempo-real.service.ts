@@ -59,9 +59,10 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
 
   get hayPantallas(): boolean { return this.conexiones.size > 0; }
 
-  /** Cambiaron los clientes copiados del ERP: cada pantalla vuelve a pedir lo suyo. No lleva ningún dato. */
+  /** Cambiaron los clientes copiados del ERP: cada pantalla vuelve a pedir lo suyo y sale el aviso a quien le toca. */
   refrescar(): void {
     for (const conexion of this.conexiones) if (puede(conexion.yo, 'EN_VIVO')) this.enviar(conexion, { tipo: 'refrescar' });
+    this.avisar();
   }
 
   private async abrir(request: IncomingMessage, socket: Duplex, cabeza: Buffer): Promise<void> {
@@ -137,9 +138,10 @@ export class TiempoRealService implements OnApplicationBootstrap, OnApplicationS
     const carteras = await this.novedades.carteras([...new Set(activas.map(({ yo }) => yo.id))]);
     for (const conexion of activas) {
       const { id, rol } = conexion.yo;
-      const suyas = filas.filter((fila) => leToca(fila, rol, carteras.get(id))).map((fila) => redactar(fila, id));
-      if (suyas.length === 0) continue;
-      const refrescar = !puede(conexion.yo, 'EN_VIVO') ? null : suyas.some(({ clienteId }) => clienteId !== null) ? 'todo' : 'accesos';
+      const leTocan = filas.filter((fila) => leToca(fila, rol, carteras.get(id)));
+      if (leTocan.length === 0) continue;
+      const suyas = leTocan.map((fila) => redactar(fila, id, rol));
+      const refrescar = !puede(conexion.yo, 'EN_VIVO') ? null : leTocan.some(({ origen }) => origen !== 'ACCESO') ? 'todo' : 'accesos';
       this.enviar(conexion, { tipo: 'novedades', novedades: puede(conexion.yo, 'AVISOS') ? suyas : [], refrescar });
     }
   }

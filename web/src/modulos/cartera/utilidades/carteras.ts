@@ -17,3 +17,9 @@ export function buscarCarteras(carteras: Cartera[], texto: string): Cartera[] {
 export function buscarVendedores<T extends Pick<Vendedor, 'cuenta' | 'nombre' | 'cargo'> & { suyas: Cartera[] }>(vendedores: T[], texto: string): T[] {
   return vendedores.filter(({ cuenta, nombre, cargo, suyas }) => contiene(`${cuenta} ${nombre} ${cargo ?? ''}`, texto) || buscarCarteras(suyas, texto).length > 0);
 }
+
+/** Las carteras en una línea. Al buscar una, esa va primero para que se vea por qué salió la persona. */
+export function nombresCarteras(carteras: Cartera[], texto = ''): string {
+  const halladas = texto.trim() ? new Set(buscarCarteras(carteras, texto)) : new Set<Cartera>();
+  return [...halladas, ...carteras.filter((una) => !halladas.has(una))].map(({ codigo, nombre }) => nombre ?? codigo).join(', ');
+}

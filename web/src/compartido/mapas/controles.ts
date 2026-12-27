@@ -3,6 +3,8 @@ import { obtenerPunto, type Punto, type SinPunto } from './ubicacion';
 /** Con un margen mayor (una PC sin GPS) el lugar es solo una zona. */
 export const MARGEN_UTIL_M = 1_000;
 export const ZOOM_CERCA = 16;
+/** El ícono con que Google Maps marca «Tu ubicación». */
+export const MIRA = 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z';
 export const SIN_LUGAR: Record<SinPunto['motivo'], string> = {
   BLOQUEADA: 'El navegador tiene bloqueada la ubicación. Permítela para este sitio.',
   SIN_ACEPTAR: 'Permite la ubicación para verte en el mapa.',
@@ -33,7 +35,7 @@ export function crearBotones({ ubicar, alFallar, alVer, alAcercar }: Mandos): HT
   const caja = document.createElement('div');
   caja.className = 'mapa-controles';
   if (ubicar) {
-    const centrar = crearBoton('Centrar en mi ubicación', '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" class="lleno"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/>', () => {
+    const centrar = crearBoton('Centrar en mi ubicación', `<path class="lleno" d="${MIRA}"/>`, () => {
       if (centrar.disabled) return;
       centrar.disabled = true;
       void obtenerPunto({ preguntar: true, esperaMs: 10_000, pronto: true, antiguedadMs: 60_000 }).then((yo) => {

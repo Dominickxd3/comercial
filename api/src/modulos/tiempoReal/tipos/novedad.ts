@@ -1,6 +1,6 @@
 export type Nivel = 'info' | 'success' | 'warn' | 'error';
 
-/** Fila de Historial o de Auditoria recién escrita, o clientes que el ERP pasó a una cartera (`detalle` = cuántos). */
+/** Fila de Historial o de Auditoria recién escrita, o clientes que cambiaron en el ERP (`detalle` = cuántos y su cartera). */
 export interface FilaNovedad {
   origen: 'CLIENTE' | 'ACCESO' | 'ERP';
   id: string; fecha: Date; accion: string; sobre: string | null; autorId: number | null; persona: string | null;

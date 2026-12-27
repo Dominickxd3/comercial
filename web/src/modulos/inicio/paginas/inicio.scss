@@ -20,7 +20,7 @@
   @media (max-width: 767px) { padding: 12px 14px; strong { font-size: 1.375rem; } }
 }
 
-.panel-inicio { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px; border: 1px solid $line; border-radius: $radius; > p { margin: 0; } .barras { --alto: 200px; span { background: $listo; } } @media (max-width: 767px) { padding: 16px; } }
+.panel-inicio { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px; border: 1px solid $line; border-radius: $radius; > p { margin: 0; } @media (max-width: 767px) { padding: 16px; } }
 
 .dona {
   display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 28px;

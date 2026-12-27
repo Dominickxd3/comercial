@@ -56,6 +56,7 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [visto, setVisto] = useState(() => { try { return localStorage.getItem(clave) ?? ''; } catch { return ''; } });
   const { usuario, recienIngreso, abierto, releer, puede } = useSesion();
+  const esAdmin = usuario?.rol === 'ADMIN';
   const alCambiarPermisos = useRef(releer);
   alCambiarPermisos.current = releer;
   const solicitudes = useDatos<{ solicitudes: Solicitud[] }>(usuario?.rol === 'ADMIN' ? '/administracion/solicitudes' : null).datos?.solicitudes.length ?? 0;
@@ -93,11 +94,11 @@ export function TiempoRealProvider({ cuenta, children }: { cuenta: string; child
     } catch (reason) { mostrarError(reason); }
   }, [exito, mostrarError]);
   const avisoDe = useCallback((una: Novedad): Aviso => {
-    const { a, filtros, texto } = destinoDe(una);
+    const { a, filtros, texto } = destinoDe(una, esAdmin);
     // En Usuarios y accesos ya están sus botones: ahí el aviso solo informa
     const pide = una.accion === 'ACCESO_SOLICITADO' && window.location.pathname !== '/usuarios' ? una.persona : null;
     return { decidir: pide ? { texto: 'Dar acceso', alTocar: () => void darAcceso(pide) } : undefined, nivel: una.nivel, titulo: una.titulo, texto: una.texto, icono: iconoDe(una), accion: { texto, alTocar: () => ir.current(a, { state: filtros && { filtros } }) } };
-  }, [darAcceso]);
+  }, [darAcceso, esAdmin]);
   const anunciar = useCallback((lista: Novedad[]) => {
     const alertas = lista.filter(({ propia, alerta }) => !propia && alerta);
     if (alertas.length === 0) return;

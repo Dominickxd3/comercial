@@ -23,3 +23,9 @@ test('no pisa lo escrito a mano, la dirección de la guía ni usa un código en 
   assert.deepEqual(direccionAlMover(base, en(LEJOS), '3R7W+2G, Ate', lugar), {});
   assert.equal(direccionAlMover({ ...base, punto: null, direccion: '' }, en(LEJOS), 'Jr. Dos, Ate', lugar).direccion, 'Jr. Dos, Ate');
 });
+
+test('si pasó a otro distrito y no se sabe cuál, queda por elegir', () => {
+  const nada = { departamento: null, provincia: null, distrito: null };
+  assert.equal(direccionAlMover(base, en(LEJOS), 'Jr. Dos', nada, true).distrito, null);
+  assert.equal('distrito' in direccionAlMover(base, en(LEJOS), 'Jr. Dos', nada), false);
+});

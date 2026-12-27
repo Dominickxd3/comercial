@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { atajos, barrasDe, rangoDe, tituloRango, ultimosDias } from './periodos';
+import { atajos, barrasDe, diasDe, rangoDe, tituloDia, tituloRango, ultimosDias } from './periodos';
 
 test('el gráfico tiene todas las barras de lo elegido, también las vacías', () => {
   assert.deepEqual(barrasDe('dia', { desde: '2026-12-30', hasta: '2027-01-02' }), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
@@ -30,4 +30,10 @@ test('los atajos cuentan desde hoy en Lima', () => {
 test('el título dice qué fechas son', () => {
   assert.match(tituloRango({ desde: '2026-12-01', hasta: '2026-12-26' }), /^Del 1 .* al 26 .*2026$/);
   assert.match(tituloRango({ desde: '2026-12-26', hasta: '2026-12-26' }), /^Sábado/);
+});
+
+test('la semana va de lunes a domingo y cada día dice su nombre y su fecha', () => {
+  const dias = diasDe('2026-12-28');
+  assert.deepEqual([dias.length, dias[0], dias[6]], [7, '2026-12-28', '2027-01-03']);
+  assert.deepEqual(tituloDia('2026-12-25'), ['Viernes', '25 dic']);
 });

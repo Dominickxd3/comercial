@@ -35,10 +35,11 @@ export class SincronizacionSql {
       WITH x AS (
         SELECT c.*, COUNT(*) OVER (PARTITION BY c.id_sincronizacion, c.tipo) AS juntos, ROW_NUMBER() OVER (PARTITION BY c.id_sincronizacion, c.tipo ORDER BY c.id_cambio DESC) AS puesto
         FROM dbo.ClienteCambiosERP c WHERE c.fecha_utc >= DATEADD(day, -@dias, sysutcdatetime()) AND (@tipo IS NULL OR c.tipo = @tipo))
-      SELECT TOP (100) CAST(x.id_cambio AS varchar(20)) AS id, x.fecha_utc AS fecha, x.tipo, x.id_cliente AS clienteId, c.nombre AS cliente, c.activo, x.juntos,
+      SELECT TOP (100) CAST(x.id_cambio AS varchar(20)) AS id, x.fecha_utc AS fecha, x.tipo, x.id_cliente AS clienteId, c.nombre AS cliente, k.nombre AS cartera, c.activo, x.juntos,
         CASE WHEN x.tipo IN ('CARTERA', 'NUEVO', 'SUPERVISOR') THEN COALESCE(a.nombre, x.valor_anterior) ELSE x.valor_anterior END AS antes,
         CASE WHEN x.tipo IN ('CARTERA', 'NUEVO', 'SUPERVISOR') THEN COALESCE(n.nombre, x.valor_nuevo) ELSE x.valor_nuevo END AS despues
       FROM x INNER JOIN dbo.ClientesERP c ON c.id_cliente = x.id_cliente
+      LEFT JOIN dbo.CarterasERP k ON k.cod_cartera = c.cod_vendedor
       LEFT JOIN dbo.CarterasERP a ON a.cod_cartera = CASE WHEN LEN(x.valor_anterior) <= 3 THEN x.valor_anterior END
       LEFT JOIN dbo.CarterasERP n ON n.cod_cartera = CASE WHEN LEN(x.valor_nuevo) <= 3 THEN x.valor_nuevo END
       WHERE @tipo IS NOT NULL OR x.juntos < @masivo OR x.puesto = 1 ORDER BY x.id_cambio DESC;`);

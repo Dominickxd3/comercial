@@ -15,7 +15,7 @@ export function IconoCliente({ marca, x, y, abierta, alTocar, alSoltar }: Props)
   const caja = useRef<HTMLDivElement>(null);
   const desde = useRef<{ x: number; y: number } | null>(null);
   const arrastrado = useRef(false);
-  const poner = (dx: number, dy: number) => { if (caja.current) caja.current.style.transform = `translate(${x + dx}px, ${y + dy}px)`; };
+  const poner = (dx: number, dy: number) => { if (caja.current) caja.current.style.transform = `translate(${x + dx}px, ${y + dy}px) scale(var(--inversa, 1))`; };
   const tomar = (event: Toque) => { arrastrado.current = false; if (!alSoltar || event.button !== 0) return; desde.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); };
   const mover = (event: Toque) => { if (desde.current) poner(event.clientX - desde.current.x, event.clientY - desde.current.y); };
   const soltar = (event: Toque) => {
@@ -27,7 +27,7 @@ export function IconoCliente({ marca, x, y, abierta, alTocar, alSoltar }: Props)
     alSoltar?.(dx, dy);
   };
   return (
-    <div ref={caja} className={`mapa-cliente ${abierta ? 'mapa-cliente--abierto' : ''}`} style={{ transform: `translate(${x}px, ${y}px)` }}>
+    <div ref={caja} className={`mapa-cliente ${abierta ? 'mapa-cliente--abierto' : ''}`} style={{ transform: `translate(${x}px, ${y}px) scale(var(--inversa, 1))` }}>
       <button type="button" className={`mapa-cliente__icono ${alSoltar ? 'mapa-cliente__icono--movible' : ''}`} title={alSoltar ? 'Arrástralo al lugar exacto' : marca.titulo} aria-label={`Ver de quién es: ${marca.titulo}`} aria-expanded={abierta}
         onPointerDown={tomar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={() => { desde.current = null; poner(0, 0); }} onClick={() => { if (arrastrado.current) arrastrado.current = false; else alTocar(); }}>
         <img src={dibujoCliente(marca.color)} width={42} height={52} alt="" draggable={false} /></button>

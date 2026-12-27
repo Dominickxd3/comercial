@@ -6,6 +6,7 @@ const formato = (opciones: Intl.DateTimeFormatOptions) => new Intl.DateTimeForma
 const DIA = formato({ day: 'numeric', month: 'short' });
 const DIA_ANIO = formato({ day: 'numeric', month: 'short', year: 'numeric' });
 const DIA_LARGO = formato({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const SEMANA = formato({ weekday: 'long' });
 const MES = formato({ month: 'short', year: '2-digit' });
 const HOY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -49,6 +50,16 @@ export function rangoDe(periodo: Periodo, barra: string, { desde, hasta }: Rango
   const [anio, mes, dia] = partes(barra);
   const fin = periodo === 'mes' ? crear(anio, mes + 1, 0) : periodo === 'semana' ? crear(anio, mes, dia + 6) : barra;
   return { desde: barra < desde ? desde : barra, hasta: fin > hasta ? hasta : fin };
+}
+/** «Viernes» y «25 dic». */
+export function tituloDia(dia: string): [string, string] {
+  const nombre = SEMANA.format(fechaDe(dia));
+  return [nombre.charAt(0).toUpperCase() + nombre.slice(1), tituloBarra('dia', dia)];
+}
+/** Los siete días desde un lunes. */
+export function diasDe(lunes: string): string[] {
+  const [anio, mes, dia] = partes(lunes);
+  return Array.from({ length: 7 }, (_, i) => crear(anio, mes, dia + i));
 }
 export const tituloBarra = (periodo: Periodo, barra: string): string => (periodo === 'mes' ? MES : DIA).format(fechaDe(barra)).replace('.', '');
 export function tituloRango({ desde, hasta }: Rango): string {

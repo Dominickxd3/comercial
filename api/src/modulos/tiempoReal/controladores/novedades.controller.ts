@@ -15,7 +15,7 @@ export class NovedadesController {
   @ApiOperation({ summary: 'Últimas 30 novedades que le tocan a la persona' })
   async recientes(@Yo() yo: Persona) {
     const [filas, incompletos] = await Promise.all([this.novedades.recientes(yo), this.novedades.incompletos(yo)]);
-    return { novedades: filas.map((fila) => redactar(fila, yo.id)), incompletos };
+    return { novedades: filas.map((fila) => redactar(fila, yo.id, yo.rol)), incompletos };
   }
 
   @Get('espera')

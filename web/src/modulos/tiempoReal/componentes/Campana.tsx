@@ -13,7 +13,7 @@ import { fijarSonido, sonar, sonidoActivo } from '../../../compartido/avisos/son
 
 /** Botón de notificaciones con las últimas 30 y el control del sonido. */
 export function Campana({ className }: { className: string }) {
-  const { puede } = useSesion();
+  const { puede, usuario } = useSesion();
   const { novedades, sinVer, incompletos, solicitudes, espera, tarde, ahora, mapas, enVivo, marcarVistas } = useTiempoReal();
   const panel = useRef<OverlayPanel>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -43,7 +43,7 @@ export function Campana({ className }: { className: string }) {
         {novedades.length === 0 ? <p className="novedades__vacio">Aquí verás los clientes nuevos y las observaciones.</p> : (
           <ul>
             {novedades.map((novedad) => {
-              const { a, filtros, texto } = destinoDe(novedad);
+              const { a, filtros, texto } = destinoDe(novedad, usuario?.rol === 'ADMIN');
               return (
                 <li key={novedad.id}>
                   <Link to={a} state={filtros && { filtros }} onClick={() => panel.current?.hide()}>

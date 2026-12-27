@@ -1,7 +1,6 @@
 import { contando } from '../../../compartido/mapas/consumo';
 import { loadPlacesLibrary } from '../../../compartido/mapas/google-loader';
 
-import { type DireccionCercana, direccionCercana } from '../utilidades/direccion-cercana';
 import { type Lugar, lugarDeGoogle } from '../utilidades/lugar-google';
 
 export interface PlaceResult {
@@ -69,17 +68,4 @@ async function consultar(text: string): Promise<Sugerencia[]> {
     const lugar = resultado(place);
     return lugar ? [{ id: lugar.id, nombre: lugar.name, detalle: sinPais(lugar.address), abrir: async () => lugar }] : [];
   });
-}
-
-/** Radio en el que se busca una calle conocida alrededor del marcador. */
-const RADIO_CERCA_M = 150;
-
-/** Dirección aproximada de un punto, según los lugares de Google más cercanos. */
-export async function direccionDelPunto({ latitude, longitude }: { latitude: number; longitude: number }): Promise<DireccionCercana | null> {
-  const { Place, SearchNearbyRankPreference } = await loadPlacesLibrary();
-  const { places } = await contando('CERCANAS', Place.searchNearby({
-    fields: ['addressComponents'], locationRestriction: { center: { lat: latitude, lng: longitude }, radius: RADIO_CERCA_M },
-    maxResultCount: MAX_RESULTS, rankPreference: SearchNearbyRankPreference.DISTANCE, language: 'es', region: 'pe',
-  }));
-  return direccionCercana(places.map((place) => place.addressComponents ?? []));
 }

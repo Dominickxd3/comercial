@@ -16,12 +16,13 @@ const ACCESOS = `'ACCESO' AS origen, CAST(a.id_auditoria AS varchar(20)) AS id, 
   CASE WHEN a.realizado_por IS NULL THEN a.id_usuario ELSE (SELECT q.id_usuario FROM dbo.Usuarios q WHERE q.cuenta = a.realizado_por) END AS autorId, COALESCE(u.nombre, a.cuenta) AS persona, NULL AS clienteId, NULL AS cliente, NULL AS cartera, a.detalle
   FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON u.id_usuario = a.id_usuario`;
 
-/** Los que entraron juntos a una cartera son un solo aviso. Los cambios de cartera guardan el código en `valor_nuevo`. */
-const ERP = (donde: string): string => `'ERP' AS origen, CAST(MAX(x.id_cambio) AS varchar(20)) AS id, MAX(x.fecha_utc) AS fecha, 'ASIGNADOS' AS accion, NULL AS sobre,
+/** Los que entraron, volvieron o salieron juntos de una cartera son un solo aviso. Los cambios de cartera guardan el código en `valor_nuevo`. */
+const ACCION_ERP = "CASE x.tipo WHEN 'RETIRADO' THEN 'INACTIVADOS' WHEN 'REACTIVADO' THEN 'REACTIVADOS' ELSE 'ASIGNADOS' END";
+const ERP = (donde: string): string => `'ERP' AS origen, CAST(MAX(x.id_cambio) AS varchar(20)) AS id, MAX(x.fecha_utc) AS fecha, ${ACCION_ERP} AS accion, NULL AS sobre,
   NULL AS autorId, NULL AS persona, CASE WHEN COUNT(*) = 1 THEN MAX(x.id_cliente) END AS clienteId, CASE WHEN COUNT(*) = 1 THEN MAX(c.nombre) END AS cliente,
-  c.cod_vendedor AS cartera, CAST(COUNT(*) AS nvarchar(10)) + N'|' + MAX(k.nombre) AS detalle
-  FROM dbo.ClienteCambiosERP x INNER JOIN dbo.ClientesERP c ON c.id_cliente = x.id_cliente AND c.activo = 1 INNER JOIN dbo.CarterasERP k ON k.cod_cartera = c.cod_vendedor
-  WHERE x.tipo IN ('NUEVO', 'CARTERA', 'REACTIVADO') AND ${donde} GROUP BY x.id_sincronizacion, c.cod_vendedor`;
+  c.cod_vendedor AS cartera, CAST(COUNT(*) AS nvarchar(10)) + N'|' + ISNULL(MAX(k.nombre), N'Sin cartera') AS detalle
+  FROM dbo.ClienteCambiosERP x INNER JOIN dbo.ClientesERP c ON c.id_cliente = x.id_cliente LEFT JOIN dbo.CarterasERP k ON k.cod_cartera = c.cod_vendedor
+  WHERE (x.tipo = 'RETIRADO' OR (x.tipo IN ('NUEVO', 'CARTERA', 'REACTIVADO') AND c.activo = 1 AND k.cod_cartera IS NOT NULL)) AND ${donde} GROUP BY x.id_sincronizacion, c.cod_vendedor, ${ACCION_ERP}`;
 
 @Injectable()
 export class NovedadesSql extends NovedadesRepositorio {

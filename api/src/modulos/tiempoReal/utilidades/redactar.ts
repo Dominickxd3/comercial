@@ -22,12 +22,22 @@ function encabezado({ origen, accion, sobre }: FilaNovedad): [string, Nivel] {
   return [`${SOBRE[sobre ?? ''] ?? 'Ficha'} ${sobre === 'CONTACTO' ? hecho.replace(/a$/, 'o') : hecho}`, 'info'];
 }
 
+const DEL_ERP: Record<string, [string, string, Nivel]> = {
+  ASIGNADOS: ['Nuevo cliente asignado', 'clientes nuevos asignados', 'info'], REACTIVADOS: ['Cliente reactivado', 'clientes reactivados', 'success'],
+  INACTIVADOS: ['Cliente inactivado', 'clientes inactivados', 'warn'],
+};
+/** Que un cliente salga le toca verlo a quien supervisa; al vendedor le queda en la campana, sin interrumpirlo. */
+const SUPERVISAN = ['ADMIN', 'SUPERVISOR'];
+
 /** Convierte un registro de auditoría en el aviso que ve una persona. */
-export function redactar(fila: FilaNovedad, yo: number): Novedad {
+export function redactar(fila: FilaNovedad, yo: number, rol: string): Novedad {
   if (fila.origen === 'ERP') {
     const [cuantos = '1', cartera = ''] = (fila.detalle ?? '').split('|');
-    return { id: `E${fila.id}`, fecha: fila.fecha, nivel: 'info', titulo: cuantos === '1' ? 'Nuevo cliente asignado' : `${cuantos} clientes nuevos asignados`,
-      texto: [fila.cliente, cartera].filter(Boolean).join(' · '), clienteId: fila.clienteId, accion: fila.accion, persona: null, propia: false, alerta: true };
+    const [uno, varios, nivel] = DEL_ERP[fila.accion]!;
+    const sale = fila.accion === 'INACTIVADOS';
+    // La ficha de un cliente inactivado ya no se abre
+    return { id: `E${fila.id}`, fecha: fila.fecha, nivel, titulo: cuantos === '1' ? uno : `${cuantos} ${varios}`, texto: [fila.cliente, cartera].filter(Boolean).join(' · '),
+      clienteId: sale ? null : fila.clienteId, accion: fila.accion, persona: null, propia: false, alerta: !sale || SUPERVISAN.includes(rol) };
   }
   const [titulo, nivel] = encabezado(fila);
   const quien = fila.persona && nombreCorto(fila.persona);

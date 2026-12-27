@@ -4,9 +4,11 @@ const PERMISOS = ['USUARIO_CREADO', 'USUARIO_MODIFICADO', 'CARTERA_ASIGNADA', 'C
 const RECHAZOS = ['INGRESO_RECHAZADO', 'FOTO_RECHAZADA'];
 
 /** A qué pantalla lleva una notificación, ya filtrada en lo que avisa. */
-export function destinoDe({ clienteId, accion, persona }: { clienteId: number | null; accion: string; persona: string | null }): Destino {
+export function destinoDe({ clienteId, accion, persona }: { clienteId: number | null; accion: string; persona: string | null }, admin = false): Destino {
   if (clienteId !== null) return { a: `/clientes/${clienteId}`, texto: 'Ver cliente' };
   if (accion === 'ASIGNADOS') return { a: '/clientes', filtros: { filtro: 'nuevos' }, texto: 'Ver clientes nuevos' };
+  if (accion === 'INACTIVADOS') return admin ? { a: '/sincronizacion', texto: 'Ver cambios del ERP' } : { a: '/clientes', texto: 'Ver mis clientes' };
+  if (accion === 'REACTIVADOS') return { a: '/clientes', texto: 'Ver clientes' };
   if (accion === 'ACCESO_SOLICITADO') return { a: '/usuarios', texto: 'Ver solicitud' };
   const buscar = persona ?? '';
   if (accion === 'PERMISOS_CAMBIADOS') return { a: '/permisos', filtros: { buscar }, texto: 'Ver permisos' };

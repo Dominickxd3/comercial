@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { Button } from 'primereact/button';
 
 import { nombreCorto } from '../../../compartido/formato/nombre';
 import { cuenta } from '../../../compartido/formato/fechas';
@@ -7,15 +8,16 @@ import { Buscar } from '../../../compartido/plantilla/Buscar';
 import { Cargando, ErrorCarga, Vacio } from '../../../compartido/plantilla/Estados';
 import { iniciales } from '../../../compartido/plantilla/menu';
 import { TarjetasFiltro } from '../../../compartido/plantilla/TarjetasFiltro';
-import { buscarVendedores } from '../../cartera/utilidades/carteras';
+import { buscarVendedores, nombresCarteras } from '../../cartera/utilidades/carteras';
 import { MenuPersona } from '../componentes/MenuPersona';
 import { PanelVendedor } from '../componentes/PanelVendedor';
 import { useAccesos } from '../hooks/useAccesos';
 import { useVendedores } from '../hooks/useVendedores';
 import './administracion.scss';
 
-/** Una tarjeta por vendedor. */
+/** Una fila por vendedor, con sus carteras a la vista. */
 export function EquipoPage() {
+  const navegar = useNavigate();
   const { lista, error, recargar } = useVendedores();
   const accesos = useAccesos(recargar);
   const [texto, setTexto] = useState('');
@@ -29,7 +31,8 @@ export function EquipoPage() {
 
   return (
     <div className="modulo">
-      <header className="modulo__titulo"><div><h1>Equipo comercial</h1><p>{cuenta(lista.length, 'vendedor', 'vendedores')} · <Link to="/carteras" className="tabla__enlace">{cuenta(carteras, 'cartera', 'carteras')}</Link></p></div></header>
+      <header className="modulo__titulo"><div><h1>Equipo comercial</h1><p>Vendedores, sus carteras y su acceso al portal</p></div>
+        <Button severity="secondary" icon="pi pi-briefcase" label={`Ver ${cuenta(carteras, 'cartera', 'carteras')}`} onClick={() => navegar('/carteras')} /></header>
       <TarjetasFiltro nombre="Acceso al portal" valor={acceso} alElegir={setAcceso} opciones={[
         { valor: '', texto: 'Todo el equipo', icono: 'pi-users', total: lista.length }, { valor: 'con', texto: 'Con acceso', icono: 'pi-check', total: conAcceso },
         { valor: 'sin', texto: 'Sin acceso', icono: 'pi-lock', total: lista.length - conAcceso },
@@ -38,21 +41,25 @@ export function EquipoPage() {
         <Buscar valor={texto} alBuscar={setTexto} texto="Buscar vendedor o cartera" />
       </div>
       {visibles.length === 0 ? <Vacio icono="pi-users" titulo="Ningún vendedor coincide"><p>Prueba con otro nombre o cartera.</p></Vacio> : (
-        <ul className="equipo">
-          {visibles.map((vendedor) => {
-            const persona = accesos.personas?.find((una) => una.cuenta === vendedor.cuenta);
-            return (
-              <li key={vendedor.cuenta} className="tarjeta" onClick={() => setAbierto(vendedor.cuenta)}>
-                <div className="tarjeta__alto"><span className="siglas" aria-hidden="true">{iniciales(vendedor.nombre)}</span>
-                  <MenuPersona nombre={vendedor.nombre} opciones={persona ? accesos.opciones(persona) : [{ label: 'Dar acceso', icon: 'pi pi-plus', command: () => accesos.darAcceso(vendedor.cuenta) }]} /></div>
-                <button type="button" className="tarjeta__nombre" title={vendedor.nombre}>{nombreCorto(vendedor.nombre)}</button>
-                <small>{vendedor.cargo ?? vendedor.cuenta}</small>
-                <dl><div><dt>Clientes</dt><dd>{vendedor.clientes.toLocaleString('es-PE')}</dd></div><div><dt>Carteras</dt><dd>{vendedor.suyas.length}</dd></div></dl>
-                <div className="tarjeta__pie"><span className={`marca marca--${vendedor.acceso ? 'listo' : 'pendiente'}`}><i className={`pi ${vendedor.acceso ? 'pi-check' : 'pi-lock'}`} aria-hidden="true" /> {vendedor.acceso ? 'Con acceso' : 'Sin acceso'}</span><i className="pi pi-arrow-up-right" aria-hidden="true" /></div>
-              </li>
-            );
-          })}
-        </ul>
+        <table className="rejilla equipo">
+          <thead><tr><th>Vendedor</th><th className="rejilla__numero">Clientes</th><th>Carteras</th><th>Acceso al portal</th><th><span className="sr-only">Opciones</span></th></tr></thead>
+          <tbody>
+            {visibles.map((vendedor) => {
+              const persona = accesos.personas?.find((una) => una.cuenta === vendedor.cuenta);
+              const carterasSuyas = nombresCarteras(vendedor.suyas, texto);
+              return (
+                <tr key={vendedor.cuenta} className="rejilla__abre" onClick={() => setAbierto(vendedor.cuenta)}>
+                  <td className="rejilla__principal"><div className="equipo__quien"><span className="siglas" aria-hidden="true">{iniciales(vendedor.nombre)}</span>
+                    <span className="rejilla__dos"><button type="button" className="equipo__nombre" title={vendedor.nombre}>{nombreCorto(vendedor.nombre)}</button><small>{vendedor.cargo ?? vendedor.cuenta}</small></span></div></td>
+                  <td className="rejilla__numero" data-titulo="Clientes"><b>{vendedor.clientes.toLocaleString('es-PE')}</b></td>
+                  <td data-titulo="Carteras"><div className="equipo__carteras" title={carterasSuyas}><b>{vendedor.suyas.length}</b><span>{carterasSuyas || 'Sin carteras'}</span></div></td>
+                  <td data-titulo="Acceso al portal"><span className={`marca marca--${vendedor.acceso ? 'listo' : 'pendiente'}`}><i className={`pi ${vendedor.acceso ? 'pi-check' : 'pi-lock'}`} aria-hidden="true" /> {vendedor.acceso ? 'Con acceso' : 'Sin acceso'}</span></td>
+                  <td className="rejilla__abrir" onClick={(event) => event.stopPropagation()}><MenuPersona nombre={vendedor.nombre} opciones={persona ? accesos.opciones(persona) : [{ label: 'Dar acceso', icon: 'pi pi-plus', command: () => accesos.darAcceso(vendedor.cuenta) }]} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
       {elegido && <PanelVendedor vendedor={elegido} accesos={accesos} alCerrar={() => setAbierto(null)} />}
       {accesos.ventanas}
