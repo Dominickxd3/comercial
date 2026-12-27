@@ -34,16 +34,9 @@
     strong { font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
   }
   small { color: $muted; font-size: 0.8125rem; }
+  .mapa-clientes__principal { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: $ink; font-weight: 500; }
   li > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; animation: aparecer 180ms ease; small { flex: 1 1 100%; } .p-button, a { padding-inline: 12px; white-space: nowrap; } }
   @media (max-width: 899px) { border-right: 0; border-top: 1px solid $line; > ul { overflow: visible; } }
 }
 .mapa-clientes__elegido { background: $activo; > button:hover { background: none !important; } }
 .mapa-clientes__filtros { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-bottom: 1px solid $line; }
-// El punto lleva el color del marcador: explica el mapa y filtra a la vez
-.mapa-clientes__tipos {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid $line; border-radius: $radius; background: none; color: $ink; font: inherit; font-size: 0.8125rem; cursor: pointer; transition: background 150ms; &:hover { background: $soft; } &:focus-visible { outline: 2px solid $ink; outline-offset: 1px; } &[aria-pressed='true'] { border-color: $ink; background: $activo; font-weight: 600; } }
-  i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
-  b { color: $muted; font-weight: 400; font-variant-numeric: tabular-nums; }
-  @media (max-width: 899px) { button { min-height: 44px; padding: 0 12px; } }
-}

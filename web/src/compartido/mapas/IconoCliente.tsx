@@ -3,7 +3,7 @@ import { type PointerEvent as Toque, useRef } from 'react';
 import type { Lugar } from './google-libre';
 import { dibujoCliente } from './marcadores';
 
-export interface MarcaGoogle extends Lugar { id: string; titulo: string; /** Debajo del nombre: de qué es la ubicación. */ detalle?: string; color: string }
+export interface MarcaGoogle extends Lugar { id: string; titulo: string; /** Debajo del nombre: de qué es la ubicación. */ detalle?: string; nota?: string; color: string }
 interface Props {
   marca: MarcaGoogle; x: number; y: number; abierta: boolean; alTocar: () => void;
   /** Con él, el ícono se arrastra. Recibe cuánto se movió. */
@@ -32,7 +32,7 @@ export function IconoCliente({ marca, x, y, abierta, alTocar, alSoltar }: Props)
         onPointerDown={tomar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={() => { desde.current = null; poner(0, 0); }} onClick={() => { if (arrastrado.current) arrastrado.current = false; else alTocar(); }}>
         <img src={dibujoCliente(marca.color)} width={42} height={52} alt="" draggable={false} /></button>
       {abierta && <div className="mapa-cliente__tarjeta" role="status">
-        <div><strong>{marca.titulo}</strong>{marca.detalle && <small>{marca.detalle}</small>}</div>
+        <div><strong>{marca.titulo}</strong>{marca.detalle && <small>{marca.detalle}</small>}{marca.nota && <small className="mapa-cliente__nota" title={marca.nota}>{marca.nota}</small>}</div>
         <button type="button" aria-label="Cerrar" title="Cerrar" onClick={alTocar}><i className="pi pi-times" aria-hidden="true" /></button></div>}
     </div>
   );

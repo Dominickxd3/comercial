@@ -47,7 +47,7 @@ export class RevisionSql {
   async mapa(yo: Persona, { cartera, tipo }: ConsultaMapa): Promise<object> {
     const { recordset } = await (await this.database.pool).request().input('yo', sql.Int, yo.id).input('cartera', sql.VarChar(3), cartera)
       .input('tipo', sql.VarChar(14), tipo).query<object>(`
-        SELECT TOP (${MAX_MAPA}) p.id_punto AS id, p.id_cliente AS clienteId, v.nombre AS cliente, p.nombre AS punto, v.tipo, v.cartera, p.direccion, p.estado,
+        SELECT TOP (${MAX_MAPA}) p.id_punto AS id, p.id_cliente AS clienteId, v.nombre AS cliente, p.nombre AS punto, v.tipo, v.principal, v.cartera, p.direccion, p.estado,
           p.latitud AS latitude, p.longitud AS longitude
         FROM dbo.PuntosEntrega p INNER JOIN dbo.vw_ClientesCartera v ON v.id_cliente = p.id_cliente
         WHERE p.activo = 1 AND p.latitud IS NOT NULL AND p.estado IN ('CONFIRMADO', 'VALIDADO') AND ${alcance(yo.rol, 'v')}

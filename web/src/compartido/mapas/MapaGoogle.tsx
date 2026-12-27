@@ -87,7 +87,7 @@ function Mapa({ marcas, elegida = null, alElegir, alMover, centrado = 0, libre =
     }
     tocada.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elegida]);
+  }, [elegida, clave]);
 
   // El gesto mueve la capa entera sin volver a dibujarla; al cambiar la vista vuelve a su sitio y, si se acercó, crece con suavidad
   const foco = useRef({ x: 0, y: 0, escala: 1 });
@@ -188,7 +188,7 @@ function Mapa({ marcas, elegida = null, alElegir, alMover, centrado = 0, libre =
   function mostrarTarjeta(x: number, y: number) {
     const corre = (falta: number) => Math.max(0, falta);
     const cx = corre(-x - ancho / 2 + 132) - corre(x - ancho / 2 + 132);
-    const cy = corre(-y - alto / 2 + 158);
+    const cy = corre(-y - alto / 2 + 200);
     if (cx || cy) setVista((antes) => ({ ...antes, ...lugarEn(antes, -cx, -cy, antes.zoom) }));
   }
   const cancelar = () => { dedos.current.clear(); gesto.current = null; if (capa.current) capa.current.style.transform = ''; };
@@ -218,7 +218,7 @@ function Mapa({ marcas, elegida = null, alElegir, alMover, centrado = 0, libre =
     });
   };
 
-  const donde = yo && desdeElCentro(yo, vista, vista.zoom);
+  const donde = conUbicacion && yo && desdeElCentro(yo, vista, vista.zoom);
   return (
     <>
       <div ref={capa} className="mapa-google__capa">
