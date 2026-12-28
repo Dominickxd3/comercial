@@ -1,6 +1,6 @@
 # Avance del proyecto
 
-**Al 26/12/2026.** El portal está construido y probado en local. Todavía no está publicado en el servidor.
+**Al 27/12/2026.** El portal está construido y probado en local. Todavía no está publicado en el servidor.
 
 | Etapa | Estado |
 | --- | --- |
@@ -33,7 +33,10 @@
 
 **Supervisión y administración**
 
-- Bandeja de revisión, reportes por período elegido en un calendario y Excel.
+- Bandeja de revisión y Excel.
+- Reportes con gráficos interactivos por día, por persona y por tipo de registro, con el detalle de cada cliente en una ventana.
+- Permisos por persona, también para los vendedores que aún no tienen acceso.
+- Equipo en tabla y sincronización del ERP agrupada por día, con la cartera de cada cliente.
 - Filtros que funcionan al tocar una tarjeta en Equipo, Clientes y Mapa.
 - Seguridad y auditoría en una sola pantalla.
 - El historial de cambios de un cliente lo ven solo supervisores y administradores.
@@ -41,22 +44,24 @@
 **Copia del ERP**
 
 - Cada 5 minutos, solo lectura.
-- Con una pantalla abierta, la API revisa cada 10 segundos si algo cambió y adelanta la copia.
+- Con una pantalla abierta, la API revisa cada 10 segundos si algo cambió y adelanta la copia. Comprobado con cambios reales.
+- Cliente inactivado: aviso para el administrador y el supervisor; al vendedor y a distribución les queda en la campana.
 
 **Base de datos**
 
-- Los scripts 010 a 013 están aplicados.
+- Los scripts 010 a 015 y el 017 están aplicados.
 
 **Pruebas**
 
-- 154 pruebas automáticas en verde.
+- 207 pruebas automáticas en verde.
 - Las pantallas se revisaron con datos de ejemplo, en computadora y celular.
 
 ## Falta
 
 **Por comprobar**
 
-- La revisión cada 10 segundos con un cambio real en el ERP. Cada parte se probó por separado.
+- Los avisos por rol y las pantallas nuevas, con usuarios y datos reales.
+- Las primeras fotos: están registradas, pero sus archivos quedaron en otro equipo y hay que copiarlos.
 - En celulares reales: instalación, cámara, ubicación y registro sin señal.
 
 **Para publicar** (pasos en [DESPLIEGUE.md](DESPLIEGUE.md))

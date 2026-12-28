@@ -89,7 +89,7 @@ export function Plantilla({ secciones }: { secciones: Seccion[] }) {
         { separator: true },
         { label: 'Cerrar sesión', icon: 'pi pi-sign-out', className: 'menu-cuenta__salir', command: () => void cerrar() },
       ]} />
-      <Dialog header="Mi perfil" visible={perfil} onHide={() => setPerfil(false)} className="ventana" draggable={false} resizable={false} dismissableMask>
+      <Dialog header="Mi perfil" visible={perfil} onHide={() => setPerfil(false)} className="ventana" draggable={false} resizable={false}>
         <dl className="perfil">
           <div><dt>Nombre</dt><dd>{nombre}</dd></div>
           <div><dt>Usuario</dt><dd>{usuario?.cuenta}</dd></div>

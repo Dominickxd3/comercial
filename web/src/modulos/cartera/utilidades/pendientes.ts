@@ -4,7 +4,7 @@ export const TIPO: Record<Tipo, string> = { DIRECTO: 'Directo', TERCERO: 'Tercer
 
 export const ESTADO: Record<EstadoPunto, { texto: string; tono: string }> = {
   BORRADOR: { texto: 'Falta confirmar', tono: 'pendiente' },
-  CONFIRMADO: { texto: 'Por validar', tono: 'revision' },
+  CONFIRMADO: { texto: 'Por validar', tono: 'espera' },
   OBSERVADO: { texto: 'Observado', tono: 'observado' },
   VALIDADO: { texto: 'Validado', tono: 'listo' },
 };

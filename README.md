@@ -6,6 +6,7 @@ Portal web donde los vendedores de Grupo Pecuario mantienen al día los datos de
 
 - [Quién hace qué](#quién-hace-qué)
 - [Qué se puede hacer](#qué-se-puede-hacer)
+- [Resumen por módulo](#resumen-por-módulo)
 - [Reglas del negocio](#reglas-del-negocio)
 - [Tecnologías y estructura](#tecnologías-y-estructura)
 - [Ponerlo en marcha](#ponerlo-en-marcha)
@@ -56,20 +57,48 @@ Lo escrito en ubicación y contactos se conserva si la página se recarga.
 - Mapa de clientes con un ícono por tipo y el nombre. Al tocar uno, el mapa se acerca y muestra su ficha.
 - Bandeja para aprobar un registro o pedir su corrección, con el historial de cambios.
 
+### Reportes
+
+- **Por fecha:** clientes trabajados y aprobados, en barras. Hasta un mes se ve semana por semana, día por día; más largo, por semana o por mes.
+- **Clientes por persona**, cada una con su color, y **qué se registró**: ubicaciones, fotografías, contactos y clasificaciones.
+- Los gráficos responden: al pasar por una barra se ven sus datos y al tocarla se abre una ventana con la dirección, el contacto, las fotos y el estado de cada cliente.
+- Filtros por fecha, supervisor y cartera. Se exporta a Excel.
+
 ### Administración
 
-- **Equipo:** los vendedores y sus carteras.
+- **Equipo:** tabla con cada vendedor, sus carteras por nombre, cuántos clientes lleva y si tiene acceso.
 - **Consumo de mapas:** consultas a Google Maps de hoy y del mes, por servicio. Desde ahí se cambia la clave del mapa, que se prueba con Google antes de guardarse.
-- **Avance comercial:** cuánto lleva registrado cada vendedor. Los reportes muestran la semana día por día, y al tocar una barra se ve qué se registró en cada cliente, y se bajan en Excel.
+- **Avance comercial:** cuánto lleva registrado cada vendedor.
+- **Permisos:** qué ve y qué puede hacer cada persona, acción por acción. También salen los vendedores sin acceso, para dárselo ahí mismo.
 - **Usuarios y accesos:** dar acceso, cambiar el rol, suspender y cerrar sesiones. Las cuentas no se eliminan.
 - **Solicitudes de acceso:** quien comprueba su cuenta del ERP o de Google y aún no tiene acceso queda como solicitud; el administrador recibe el aviso y la acepta o la rechaza ahí mismo.
 - **Seguridad y auditoría:** quién hizo qué, cuándo y desde dónde, con mapa; ingresos fallidos, cambios de permisos, sesiones abiertas y accesos suspendidos.
-- **Sincronización ERP:** resultado de cada copia y qué cambió.
+- **Sincronización ERP:** clientes nuevos, inactivados, reactivados o que cambiaron de cartera, agrupados por día y con su cartera; y el resultado de las últimas copias.
 
-### Avisos y uso sin internet
+### Avisos, ventanas y uso sin internet
 
 - Avisos en vivo con sonido. Cada notificación lleva a la pantalla que corresponde. Si un cliente se inactiva en el ERP, el administrador y el supervisor de esa cartera reciben el aviso; al vendedor y a distribución les queda en la campana.
+- Las ventanas de detalle y de edición se cierran solo con la X o con Esc: tocar fuera no las cierra.
 - Se instala como aplicación (PWA). Sin señal, vendedores y supervisores siguen consultando y registrando; lo guardado se sube al volver la conexión.
+
+## Resumen por módulo
+
+| Módulo | Qué se construyó |
+| --- | --- |
+| Acceso | Ingreso con el usuario del ERP o con Google, una sesión por persona, solicitudes de acceso y ubicación obligatoria |
+| Inicio | Resumen según el rol, composición de la cartera, cinco vendedores con más avance y actividad reciente |
+| Clientes | Lista con filtros, clasificación en directo, principal o tercero, ficha y Excel |
+| Puntos de entrega | Dirección con mapa, distrito y calle automáticos al mover el marcador, horario de visita |
+| Fotografías | Cámara en la página, tipos de foto, revisión contra virus y versiones anteriores |
+| Contactos | Datos obligatorios y aviso de contacto repetido |
+| Mapa | Clientes con ícono por tipo, filtros por cartera y tipo, vista satélite, sin costo |
+| Revisión | Aprobar u observar por apartado, con historial de cambios |
+| Reportes | Gráficos interactivos, detalle por día, persona o tipo de registro, y Excel |
+| Administración | Equipo, avance comercial, usuarios, permisos por persona y consumo de mapas |
+| Auditoría | Quién hizo qué, cuándo y desde dónde; sesiones abiertas e ingresos fallidos |
+| Sincronización | Copia de clientes del ERP cada 5 minutos y en segundos cuando hay un cambio |
+| Tiempo real | Avisos con sonido según el rol y campana de notificaciones |
+| Sin conexión | Consulta y registro sin señal; se envía al volver |
 
 ## Reglas del negocio
 
@@ -98,8 +127,8 @@ Es un monolito: una API y una web en el mismo repositorio, separadas por módulo
 ```text
 api/src/
   comun/        autenticación, validaciones, HTTP y Excel compartidos
-  modulos/      acceso, administracion, auditoria, cartera, clasificacion, contactos, evidencias,
-                puntosEntrega, reportes, revision, sinConexion, sincronizacion, tiempoReal
+  modulos/      acceso, administracion, auditoria, cartera, clasificacion, consumoMapas, contactos, evidencias,
+                permisos, puntosEntrega, reportes, revision, sinConexion, sincronizacion, tiempoReal
 web/src/
   compartido/   formularios, mapas, avisos, plantilla y formato
   estilos/      colores, medidas y ajustes de PrimeReact

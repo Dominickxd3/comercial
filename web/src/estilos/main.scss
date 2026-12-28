@@ -30,10 +30,10 @@ body { margin: 0; background: $surface; color: $ink; font-family: $font-stack; f
 
   i { font-size: 0.6875rem; }
   // Cada estado con su ícono; si la etiqueta ya trae uno propio, se respeta
-  &--listo, &--pendiente, &--revision, &--error, &--sin-registrar, &--observado { &:not(:has(i))::before { font-family: primeicons; font-size: 0.75rem; font-weight: 400; line-height: 1; } }
+  &--listo, &--pendiente, &--revision, &--espera, &--error, &--sin-registrar, &--observado { &:not(:has(i))::before { font-family: primeicons; font-size: 0.75rem; font-weight: 400; line-height: 1; } }
   &--listo:not(:has(i))::before { content: '\e909'; }
   &--pendiente:not(:has(i))::before { content: '\e989'; }
-  &--revision:not(:has(i))::before { content: '\e940'; }
+  &--revision:not(:has(i))::before, &--espera:not(:has(i))::before { content: '\e940'; }
   &--error:not(:has(i))::before { content: '\e90c'; }
   &--sin-registrar:not(:has(i))::before { content: '\e90f'; }
   &--observado:not(:has(i))::before { content: '\e922'; }
@@ -42,6 +42,8 @@ body { margin: 0; background: $surface; color: $ink; font-family: $font-stack; f
   &--listo { color: $listo; }
   &--pendiente { color: $pendiente; }
   &--revision { color: $revision; }
+  // Amarillo: espera que alguien lo apruebe
+  &--espera { border-color: #facc15; background: #fef9c3; color: #713f12; }
   &--error { color: $error; }
   &--nuevo { background: $activo; color: $ink; }
 }
